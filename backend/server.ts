@@ -15,15 +15,19 @@ type MenuItem = {
 };
 
 app.get("/menu", async (req, res) => {
-  // pg returns NUMERIC as text. Keep the API price a JSON number.
-  const result = await pool.query<MenuItem>(`
-    SELECT m.id, m.name, c.name AS category, m.description,
-           m.price::float8 AS price, m.image
-    FROM menu_items AS m
-    JOIN categories AS c ON m.category_id = c.id
-    ORDER BY m.id
-  `);
-  res.json(result.rows);
+  try {
+    // pg returns NUMERIC as text. Keep the API price a JSON number.
+    const result = await pool.query<MenuItem>(`
+      SELECT m.id, m.name, c.name AS category, m.description,
+             m.price::float8 AS price, m.image
+      FROM menu_items AS m
+      JOIN categories AS c ON m.category_id = c.id
+      ORDER BY m.id
+    `);
+    res.json(result.rows);
+  } catch {
+    res.status(500).json({ error: "Could not load the menu." });
+  }
 });
 
 // Listen for requests on this computer.
