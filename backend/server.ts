@@ -109,6 +109,36 @@ app.post("/menu", express.json(), async (req, res) => {
   }
 });
 
+app.put("/menu/:id", express.json(), async (req, res) => {
+  const id = parseId(req.params.id);
+  if (id === null) {
+    return res.status(400).json({ error: "Invalid menu item ID." });
+  }
+
+  const input = parseMenuItem(req.body);
+  if ("error" in input) return res.status(400).json({ error: input.error });
+
+  try {
+    const result = await pool.query<MenuItem>(
+      `UPDATE menu_items AS m
+       SET name = $1, description = $2, price = $3, image = $4, category_id = c.id
+       FROM categories AS c
+       WHERE c.name = $5 AND m.id = $6
+       RETURNING m.id, m.name, m.description, m.price::float8 AS price, m.image, c.name AS category`,
+      [...input.values, id]
+    );
+
+    const item = result.rows[0];
+    if (!item) {
+      return res.status(404).json({ error: "No matching item or category." });
+    }
+
+    res.json(item);
+  } catch (error) {
+    writeError(res, error, "update");
+  }
+});
+
 // Listen for requests on this computer.
 app.listen(3000, "127.0.0.1", () => {
   console.log("Open http://127.0.0.1:3000/menu");
