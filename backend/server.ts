@@ -31,12 +31,14 @@ app.get("/menu", async (req, res) => {
   }
 });
 
-app.get("/menu/:id", async (req, res) => {
-  const rawId = req.params.id;
+function parseId(rawId: string) {
   const id = Number(rawId);
+  return /^[1-9][0-9]*$/.test(rawId) && id <= 2147483647 ? id : null;
+}
 
-  // Only accept positive decimal IDs that fit a PostgreSQL INTEGER.
-  if (!/^[1-9][0-9]*$/.test(rawId) || id > 2147483647) {
+app.get("/menu/:id", async (req, res) => {
+  const id = parseId(req.params.id);
+  if (id === null) {
     return res.status(400).json({ error: "Invalid menu item ID." });
   }
 
