@@ -145,12 +145,20 @@ app.put("/menu/:id", express.json(), async (req, res) => {
 });
 
 app.delete("/menu/:id", async (req, res) => {
-  const id = req.params.id;
+  const id = parseId(req.params.id);
+  if (id === null) {
+    return res.status(400).json({ error: "Invalid menu item ID." });
+  }
+
   try {
-    await pool.query(
+    const result = await pool.query(
       "DELETE FROM menu_items WHERE id = $1",
       [id]
     );
+
+    if (result.rowCount === 0) {
+      return res.status(404).json({ error: "Menu item not found." });
+    }
 
     res.status(204).end();
   } catch {
