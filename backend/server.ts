@@ -14,19 +14,46 @@ type MenuItem = {
   image: string;
 };
 
+// Both routes return the same fields. Convert NUMERIC prices to JSON numbers.
+const menuQuery = `
+  SELECT m.id, m.name, c.name AS category, m.description,
+         m.price::float8 AS price, m.image
+  FROM menu_items AS m
+  JOIN categories AS c ON m.category_id = c.id
+`;
+
 app.get("/menu", async (req, res) => {
   try {
-    // pg returns NUMERIC as text. Keep the API price a JSON number.
-    const result = await pool.query<MenuItem>(`
-      SELECT m.id, m.name, c.name AS category, m.description,
-             m.price::float8 AS price, m.image
-      FROM menu_items AS m
-      JOIN categories AS c ON m.category_id = c.id
-      ORDER BY m.id
-    `);
+    const result = await pool.query<MenuItem>(`${menuQuery} ORDER BY m.id`);
     res.json(result.rows);
   } catch {
     res.status(500).json({ error: "Could not load the menu." });
+  }
+});
+
+app.get("/menu/:id", async (req, res) => {
+  const rawId = req.params.id;
+  const id = Number(rawId);
+
+  // Only accept positive decimal IDs that fit a PostgreSQL INTEGER.
+  if (!/^[1-9][0-9]*$/.test(rawId) || id > 2147483647) {
+    return res.status(400).json({ error: "Invalid menu item ID." });
+  }
+
+  try {
+    const result = await pool.query<MenuItem>(
+      `${menuQuery} WHERE m.id = $1`,
+      [id]
+    );
+    const item = result.rows[0];
+
+    if (!item) {
+      return res.status(404).json({ error: "Menu item not found." });
+    }
+
+    res.json(item);
+  } catch {
+    res.status(500).json({ error: "Could not load the menu item." });
   }
 });
 
