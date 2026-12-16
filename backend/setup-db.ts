@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { pool } from "./db";
+import { pool } from "./config/db";
 
 async function setupDatabase() {
   try {

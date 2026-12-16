@@ -1,6 +1,6 @@
 // Load Express and create the server application.
 import express, { type Response } from "express";
-import { pool } from "./db";
+import { pool } from "./config/db";
 
 const app = express();
 

@@ -1,4 +1,4 @@
-import { pool } from "./db";
+import { pool } from "./config/db";
 
 async function checkDatabase() {
   try {
