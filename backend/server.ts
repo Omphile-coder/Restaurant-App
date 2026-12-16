@@ -1,5 +1,6 @@
 // Load Express and create the server application.
 import express from "express";
+import { pool } from "./db";
 
 const app = express();
 
@@ -13,13 +14,15 @@ type MenuItem = {
   image: string;
 };
 
-const menu: MenuItem[] = [
-  { id: 1, name: "Beef Burger", category: "Burgers", description: "Beef, lettuce and tomato", price: 85, image: "burger.jpg" },
-  { id: 2, name: "Lemonade", category: "Drinks", description: "Fresh lemon and mint", price: 25, image: "lemonade.jpg" }
-];
-
-app.get("/menu", (req, res) => {
-  res.json(menu);
+app.get("/menu", async (req, res) => {
+  // pg returns NUMERIC as text. Keep the API price a JSON number.
+  const result = await pool.query<MenuItem>(`
+    SELECT m.id, m.name, (SELECT name FROM categories WHERE id = m.category_id) AS category, m.description,
+           m.price::float8 AS price, m.image
+    FROM menu_items AS m
+    ORDER BY m.id
+  `);
+  res.json(result.rows);
 });
 
 // Listen for requests on this computer.
