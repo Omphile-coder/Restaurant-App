@@ -144,6 +144,20 @@ app.put("/menu/:id", express.json(), async (req, res) => {
   }
 });
 
+app.delete("/menu/:id", async (req, res) => {
+  const id = req.params.id;
+  try {
+    await pool.query(
+      "DELETE FROM menu_items WHERE id = $1",
+      [id]
+    );
+
+    res.status(204).end();
+  } catch {
+    res.status(500).json({ error: "Could not delete the menu item." });
+  }
+});
+
 // Listen for requests on this computer.
 app.listen(3000, "127.0.0.1", () => {
   console.log("Open http://127.0.0.1:3000/menu");
