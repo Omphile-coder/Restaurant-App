@@ -61,10 +61,33 @@ function isText(value: unknown): value is string {
   return typeof value === "string" && value.trim() !== "" && !value.includes("\0");
 }
 
-function isValidPrice(price: unknown): boolean {
+// Local development only. Require admin access before exposing writes publicly.
+app.post("/menu", express.json(), async (req, res) => {
+  const { name, description, price, image, category } = req.body ?? {};
+
+  if (!isText(name) || !isText(description) || !isText(image) || !isText(category)) {
+    return res.status(400).json({ error: "Provide a name, description, image and category." });
+  }
+
   // Match the database's NUMERIC(10, 2) column.
-  return !(typeof price !== "number" || !/^\d{1,8}(\.\d{1,2})?$/.test(String(price)));
-}
+  if (typeof price !== "number" || !/^\d{1,8}(\.\d{1,2})?$/.test(String(price))) {
+    return res.status(400).json({ error: "Use a price from 0 to 99999999.99 with up to two decimal places." });
+  }
+
+  try {
+    const result = await pool.query<MenuItem>(
+      `INSERT INTO menu_items (name, description, price, image, category_id)
+       SELECT $1, $2, $3, $4, id FROM categories WHERE name = $5
+       RETURNING id, name, description, price::float8 AS price, image, $5::text AS category`,
+      [name.trim(), description.trim(), price, image.trim(), category.trim()]
+    );
+
+    const item = result.rows[0];
+    res.status(201).json(item);
+  } catch {
+    res.status(500).json({ error: "Could not add the menu item." });
+  }
+});
 
 // Listen for requests on this computer.
 app.listen(3000, "127.0.0.1", () => {
