@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
-import { pool } from "./db";
+import { pool } from "./config/db";
 
 async function setupDatabase() {
   try {
-    const sql = readFileSync("setup.sql", "utf8");
+    const sql = readFileSync("database/setup.sql", "utf8");
     // Send the whole file as one transaction.
     await pool.query(sql);
     console.log("Menu tables and sample data are ready.");
