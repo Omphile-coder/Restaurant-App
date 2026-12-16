@@ -12,3 +12,7 @@ CREATE TABLE IF NOT EXISTS menu_items (
   category_id INTEGER NOT NULL REFERENCES categories(id),
   UNIQUE (category_id, name)
 );
+
+INSERT INTO categories (name)
+VALUES ('Burgers'), ('Drinks'), ('Desserts')
+ON CONFLICT (name) DO NOTHING;
