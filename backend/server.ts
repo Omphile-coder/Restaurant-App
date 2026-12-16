@@ -57,9 +57,16 @@ app.get("/menu/:id", async (req, res) => {
   }
 });
 
+function isText(value: unknown): value is string {
+  return typeof value === "string" && value.trim() !== "" && !value.includes("\0");
+}
+
+function isValidPrice(price: unknown): boolean {
+  // Match the database's NUMERIC(10, 2) column.
+  return !(typeof price !== "number" || !/^\d{1,8}(\.\d{1,2})?$/.test(String(price)));
+}
+
 // Listen for requests on this computer.
 app.listen(3000, "127.0.0.1", () => {
   console.log("Open http://127.0.0.1:3000/menu");
 });
-
-
