@@ -83,8 +83,15 @@ app.post("/menu", express.json(), async (req, res) => {
     );
 
     const item = result.rows[0];
+    if (!item) {
+      return res.status(400).json({ error: "Unknown category." });
+    }
+
     res.status(201).json(item);
-  } catch {
+  } catch (error) {
+    if (error instanceof Error && "code" in error && error.code === "23505") {
+      return res.status(409).json({ error: "This item already exists in that category." });
+    }
     res.status(500).json({ error: "Could not add the menu item." });
   }
 });
