@@ -130,7 +130,12 @@ app.put("/menu/:id", express.json(), async (req, res) => {
 
     const item = result.rows[0];
     if (!item) {
-      return res.status(404).json({ error: "No matching item or category." });
+      // Either the category or the menu item did not match.
+      const existing = await pool.query("SELECT 1 FROM menu_items WHERE id = $1", [id]);
+      if (!existing.rowCount) {
+        return res.status(404).json({ error: "Menu item not found." });
+      }
+      return res.status(400).json({ error: "Unknown category." });
     }
 
     res.json(item);
