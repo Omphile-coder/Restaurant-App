@@ -16,3 +16,14 @@ CREATE TABLE IF NOT EXISTS menu_items (
 INSERT INTO categories (name)
 VALUES ('Burgers'), ('Drinks'), ('Desserts')
 ON CONFLICT (name) DO NOTHING;
+
+-- Look up each category by name so we never have to guess its ID.
+INSERT INTO menu_items (name, description, price, image, category_id)
+VALUES
+  ('Beef Burger', 'Beef, lettuce and tomato', 85, 'burger.jpg',
+   (SELECT id FROM categories WHERE name = 'Burgers')),
+  ('Lemonade', 'Fresh lemon and mint', 25, 'lemonade.jpg',
+   (SELECT id FROM categories WHERE name = 'Drinks')),
+  ('Chocolate Cake', 'Chocolate sponge and ganache', 45, 'cake.jpg',
+   (SELECT id FROM categories WHERE name = 'Desserts'))
+ON CONFLICT (category_id, name) DO NOTHING;
