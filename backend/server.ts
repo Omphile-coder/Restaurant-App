@@ -13,6 +13,11 @@ type MenuItem = {
   image: string;
 };
 
+const menu: MenuItem[] = [
+  { id: 1, name: "Beef Burger", category: "Burgers", description: "Beef, lettuce and tomato", price: 85, image: "burger.jpg" },
+  { id: 2, name: "Lemonade", category: "Drinks", description: "Fresh lemon and mint", price: 25, image: "lemonade.jpg" }
+];
+
 // Listen for requests on this computer.
 app.listen(3000, "127.0.0.1", () => {
   console.log("Open http://127.0.0.1:3000/menu");
