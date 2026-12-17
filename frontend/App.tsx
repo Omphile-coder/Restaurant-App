@@ -16,7 +16,7 @@ import { getMenu, type Food } from "./menu";
 export type Routes = {
   Discover: undefined;
   Menu: undefined;
-  FoodDetails: { id: number };
+  FoodDetails: { id: number; from: "Discover" | "Menu" };
 };
 
 const Stack = createNativeStackNavigator<Routes>();
@@ -107,7 +107,7 @@ export function BrowseScreen({ route, navigation }: NativeStackScreenProps<Route
           ) : <Text style={styles.body}>No dishes available today.</Text>}
         renderItem={({ item }) => (
           <Pressable style={styles.card} accessibilityRole="button"
-            onPress={() => navigation.navigate("FoodDetails", { id: item.id })}>
+            onPress={() => navigation.navigate("FoodDetails", { id: item.id, from: route.name })}>
             <FoodImage food={item} />
             <View style={styles.line}>
               <Text style={styles.name}>{item.name}</Text>

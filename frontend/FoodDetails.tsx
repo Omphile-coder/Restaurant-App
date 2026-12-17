@@ -11,6 +11,7 @@ type Props = NativeStackScreenProps<Routes, "FoodDetails">;
 type Result = Food | "loading" | "missing" | "error";
 
 export default function FoodDetails({ route, navigation }: Props) {
+  const backLabel = route.params.from === "Discover" ? "Back to Discover" : "Back to menu";
   const { id } = route.params;
   const [result, setResult] = useState<Result>("loading");
   const [attempt, setAttempt] = useState(0);
@@ -32,7 +33,7 @@ export default function FoodDetails({ route, navigation }: Props) {
         <View style={styles.header}>
           <Text style={styles.brand}>Loaf &amp; Purr</Text>
           <Pressable accessibilityRole="button" onPress={() => navigation.goBack()}>
-            <Text style={styles.retry}>Back to menu</Text>
+            <Text style={styles.retry}>{backLabel}</Text>
           </Pressable>
         </View>
         {result === "loading" && <ActivityIndicator color="#2348BF" accessibilityLabel="Loading food" />}
@@ -46,7 +47,7 @@ export default function FoodDetails({ route, navigation }: Props) {
                 if (result === "missing") navigation.goBack();
                 else setAttempt(n => n + 1);
               }}>
-                <Text style={styles.retry}>{result === "missing" ? "Back to menu" : "Try again"}</Text>
+                <Text style={styles.retry}>{result === "missing" ? backLabel : "Try again"}</Text>
               </Pressable>
             </View>
           )
