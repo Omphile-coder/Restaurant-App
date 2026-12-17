@@ -26,6 +26,7 @@ export async function submitAccount(form: Form, registering: boolean, signal: Ab
   const email = form.email.trim().toLowerCase();
   const body = registering ? { ...form, email } : { email, password: form.password };
   const path = registering ? "/auth/register" : "/auth/login";
+  const started = Date.now();
   const response = await fetch(api + path, {
     method: "POST", signal,
     headers: { "Content-Type": "application/json" },
@@ -38,6 +39,6 @@ export async function submitAccount(form: Form, registering: boolean, signal: Ab
   if (registering && response.status === 201) return null;
   if (registering || !response.ok) throw new Error("Account service unavailable. Try again later.");
   const data = await response.json();
-  if (!data.token || typeof data.token !== "string" || !Number.isFinite(data.expiresIn)) throw new Error("Invalid login response.");
-  return { email, token: data.token, expiresAt: Date.now() + data.expiresIn * 1000 };
+  if (!data.token || typeof data.token !== "string" || !Number.isFinite(data.expiresIn) || data.expiresIn <= 0) throw new Error("Invalid login response.");
+  return { email, token: data.token, expiresAt: started + data.expiresIn * 1000 };
 }

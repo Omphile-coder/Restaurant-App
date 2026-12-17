@@ -7,3 +7,19 @@ export type Vault = {
   write: (value: string) => Promise<void>;
   clear: () => Promise<void>;
 };
+
+export async function verify(ticket: Ticket, signal: AbortSignal): Promise<Session | null> {
+  const { token, expiresAt } = ticket;
+  if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) return null;
+  if (typeof token !== "string" || !token) return null;
+  const response = await fetch(api + "/auth/me", {
+    headers: { Authorization: "Bearer " + token },
+    signal,
+  });
+  if (response.status === 401) return null;
+  if (!response.ok) throw new Error("Cannot check your account right now.");
+  const profile = await response.json();
+  if (typeof profile?.email !== "string" || !profile.email) throw new Error("Invalid profile response.");
+  if (expiresAt <= Date.now()) return null;
+  return { email: profile.email, token, expiresAt };
+}
