@@ -68,7 +68,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!session) return;
     const remaining = Math.max(0, session.expiresAt - Date.now());
     const timer = setTimeout(signOut, remaining);
-    return () => clearTimeout(timer);
+    const listener = AppState.addEventListener("change", state => {
+      if (state === "active" && Date.now() >= session.expiresAt) void signOut();
+    });
+    return () => {
+      clearTimeout(timer);
+      listener.remove();
+    };
   }, [session]);
 
   function retry() {
