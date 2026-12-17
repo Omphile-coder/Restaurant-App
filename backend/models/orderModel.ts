@@ -59,5 +59,12 @@ async function saveOrder(db: PoolClient, userId: number, details: Delivery, prev
       [userId, details.address, details.testCard, preview.totalCents]
     );
     const order = saved.rows[0];
+    for (const item of preview.items) {
+      await db.query(
+        `INSERT INTO order_items (order_id, menu_item_id, name, quantity, unit_cents, choices)
+         VALUES ($1, $2, $3, $4, $5, $6)`,
+        [order.id, item.itemId, item.name, item.quantity, item.unitCents, JSON.stringify(item.choices)]
+      );
+    }
   return order;
 }
