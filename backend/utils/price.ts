@@ -1,6 +1,6 @@
 import type { OptionMenu } from "../models/optionModel";
 
-export function validateSelection(menu: OptionMenu, quantity: number, optionIds: number[]) {
+export function quote(menu: OptionMenu, quantity: number, optionIds: number[]) {
   if (!Number.isInteger(quantity) || quantity < 1 || quantity > 99) {
     return { error: "Quantity must be an integer from 1 to 99." };
   }
@@ -10,6 +10,7 @@ export function validateSelection(menu: OptionMenu, quantity: number, optionIds:
   const selected = new Set(optionIds);
   if (selected.size !== optionIds.length) return { error: "Duplicate option." };
 
+  let unitCents = menu.baseCents;
   const choices = menu.groups.flatMap(group => group.options);
   const picked = choices.filter(choice => selected.has(choice.id));
   if (picked.length !== selected.size) return { error: "Unknown option for this item." };
@@ -21,5 +22,8 @@ export function validateSelection(menu: OptionMenu, quantity: number, optionIds:
     }
   }
 
-  return { picked };
+  for (const choice of picked) unitCents += choice.extraCents;
+  const totalCents = unitCents * quantity;
+  if (!Number.isSafeInteger(totalCents)) return { error: "Total too large." };
+  return { itemId: menu.id, quantity, choices: picked, unitCents, totalCents };
 }
