@@ -17,3 +17,10 @@ export const requireUser: RequestHandler = async (req, res, next) => {
   res.set("Cache-Control", "no-store");
   next();
 };
+
+export const requireAdmin: RequestHandler = (_req, res, next) => {
+  if (res.locals.user?.role !== "admin") {
+    return res.status(403).json({ error: "Admin access required." });
+  }
+  next();
+};

@@ -1,14 +1,15 @@
 import { Router, json } from "express";
 import * as controller from "../controllers/menuController";
+import { requireUser, requireAdmin } from "../middleware/auth";
 
 const router = Router();
 
 router.get("/", controller.listItems);
 router.get("/:id", controller.getItem);
 
-// Require admin access before exposing writes publicly.
-router.post("/", json(), controller.createItem);
-router.put("/:id", json(), controller.updateItem);
-router.delete("/:id", controller.deleteItem);
+// Only administrators can change the menu.
+router.post("/", requireUser, requireAdmin, json(), controller.createItem);
+router.put("/:id", requireUser, requireAdmin, json(), controller.updateItem);
+router.delete("/:id", requireUser, requireAdmin, controller.deleteItem);
 
 export default router;
