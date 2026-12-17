@@ -1,13 +1,13 @@
 type Defaults = { id: number; address: string; testCard: string };
 export type Delivery = { address: string; testCard: string };
 
-export function delivery(body: unknown): Delivery {
+export function delivery(body: unknown, user: Defaults): Delivery {
   const input = body === undefined ? {} : body;
   if (!input || typeof input !== "object" || Array.isArray(input)) {
     throw problem(400, "Send a JSON object.");
   }
-  const address = "address" in input ? input.address : undefined;
-  const testCard = "testCard" in input ? input.testCard : undefined;
+  const address = "address" in input ? input.address : user.address;
+  const testCard = "testCard" in input ? input.testCard : user.testCard;
   if (typeof address !== "string" || !address.trim() || address.includes("\0")) {
     throw problem(400, "Provide a delivery address.");
   }
