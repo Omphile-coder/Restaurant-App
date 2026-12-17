@@ -121,9 +121,9 @@ export default function Register({ navigation }: Props) {
           <Pressable accessibilityRole="button" disabled={busy} onPress={submit} style={s.primary}>
             <Text style={s.buttonText}>{busy ? "Please wait..." : title}</Text>
           </Pressable>
-          <Pressable accessibilityRole="button" disabled={busy} onPress={() => switchMode(!registering)}>
+          <Pressable accessibilityRole="button" style={!registering && s.join} disabled={busy} onPress={() => switchMode(!registering)}>
             {!registering && <Text style={styles.body}>New around here?</Text>}
-            <Text style={styles.retry}>{registering ? "Already registered? SIGN IN" : "CREATE AN ACCOUNT"} &#8594;</Text>
+            <Text style={registering ? styles.retry : s.link}>{registering ? "Already registered? SIGN IN" : "CREATE AN ACCOUNT"} &#8594;</Text>
           </Pressable>
           {!registering && <Text style={styles.detail}>You can browse the menu without an account. Ordering requires sign in.</Text>}
         </ScrollView>
@@ -137,6 +137,8 @@ export default function Register({ navigation }: Props) {
 }
 
 const s = StyleSheet.create({
+  join: { backgroundColor: "#F8D4BF", padding: 18, gap: 10, borderRadius: 14 },
+  link: { color: "#B63C2B", fontFamily: "KarlaBold", fontSize: 11 },
   field: { gap: 6 },
   inputRow: { flexDirection: "row", alignItems: "center", paddingHorizontal: 14, backgroundColor: "#FFF9ED",
     borderWidth: 1, borderColor: "#1D2436", borderRadius: 7 },
