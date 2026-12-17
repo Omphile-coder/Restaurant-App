@@ -20,6 +20,26 @@ export async function customerCart(userId: number): Promise<number> {
   return result.rows[0].id;
 }
 
+export async function claimGuest(hash: string, destination: number) {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const source = await client.query("SELECT id FROM carts WHERE guest_hash = $1 FOR UPDATE", [hash]);
+    const id = source.rows[0]?.id;
+    if (id) {
+      await client.query("UPDATE cart_items SET cart_id = $1 WHERE cart_id = $2", [destination, id]);
+      await client.query("DELETE FROM carts WHERE id = $1", [id]);
+    }
+    await client.query("COMMIT");
+    return Boolean(id);
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
 export async function list(cartId: number) {
   const result = await pool.query<Line>("SELECT * FROM cart_items WHERE cart_id = $1 ORDER BY id", [cartId]);
   return result.rows;

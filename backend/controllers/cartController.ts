@@ -26,6 +26,14 @@ export const identify: RequestHandler = async (req, res, next) => {
   next();
 };
 
+export const claim: RequestHandler = async (req, res) => {
+  const token = req.get("X-Cart-Token");
+  if (!token) return res.status(400).json({ error: "Guest token required." });
+  const moved = await carts.claimGuest(digest(token), res.locals.cartId);
+  if (!moved) return res.status(404).json({ error: "Guest cart unavailable." });
+  res.status(204).end();
+};
+
 async function price(line: carts.Line) {
   const menu = await findOptions(line.menu_item_id);
   if (!menu) return { error: "Item unavailable." };
