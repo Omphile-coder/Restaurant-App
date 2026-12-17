@@ -1,3 +1,7 @@
+import type { Request, Response } from "express";
+import bcrypt from "bcryptjs";
+import { createUser } from "../models/userModel";
+
 function text(value: unknown) {
   return typeof value === "string" ? value.trim() : "";
 }
@@ -6,7 +10,8 @@ function validPassword(value: unknown): value is string {
   return typeof value === "string" && [...value].length >= 15 && Buffer.byteLength(value) <= 72;
 }
 
-export function validateRegistration(body: any) {
+export async function register(req: Request, res: Response) {
+  const body = req.body ?? {};
   const email = text(body.email).toLowerCase();
   const name = text(body.name);
   const surname = text(body.surname);
@@ -14,16 +19,19 @@ export function validateRegistration(body: any) {
   const address = text(body.address);
   const testCard = text(body.testCard);
   if (!name || !surname || !address || !/^\+?[0-9]{7,15}$/.test(contactNumber)) {
-    return ({ error: "Provide name, surname, address and a contact number with 7 to 15 digits." });
+    return res.status(400).json({ error: "Provide name, surname, address and a contact number with 7 to 15 digits." });
   }
   if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    return ({ error: "Provide a valid email." });
+    return res.status(400).json({ error: "Provide a valid email." });
   }
   if (!["demo-visa", "demo-mastercard"].includes(testCard)) {
-    return ({ error: "Choose demo-visa or demo-mastercard." });
+    return res.status(400).json({ error: "Choose demo-visa or demo-mastercard." });
   }
   if (!validPassword(body.password)) {
-    return ({ error: "Use at least 15 characters and at most 72 UTF-8 bytes." });
+    return res.status(400).json({ error: "Use at least 15 characters and at most 72 UTF-8 bytes." });
   }
-  return { email, name, surname, contactNumber, address, testCard };
+  const passwordHash = await bcrypt.hash(body.password, 12);
+  const user = await createUser({ email, passwordHash, name, surname, contactNumber, address, testCard });
+  if (!user) return res.status(409).json({ error: "Email already registered." });
+  res.status(201).json(user);
 }
