@@ -1,6 +1,6 @@
 # Restaurant App
 
-A React Native restaurant project in progress. The TypeScript and Express backend serves a menu from PostgreSQL. The frontend folder is reserved for the mobile app.
+A React Native restaurant project in progress. The TypeScript and Express backend serves a menu from PostgreSQL. The Expo frontend displays the menu and individual dishes.
 
 ## Run the backend
 
@@ -28,7 +28,7 @@ npm start
 
 The setup script creates categories and menu_items and seeds three sample dishes and drinks. It skips existing names within each category. Run it only against your intended development database.
 
-Open [the menu](http://127.0.0.1:3000/menu) on the same computer. GET /menu returns an array with each item's ID, name, category, description, price in rand and image filename. Images are placeholders. Press Ctrl+C to stop the server.
+Open [the menu](http://127.0.0.1:3000/menu) on the same computer. GET /menu returns an array with each item's ID, name, category, description, price in rand and image filename. Photo filenames resolve under /images/food/. Press Ctrl+C to stop the server.
 
 ## Authentication
 
@@ -83,3 +83,13 @@ Run the backend database setup before first use. Send an existing admin's bearer
 Orders move from placed to preparing to ready to delivered. Cancellation is allowed while placed or preparing. Invalid values return 400, missing orders return 404 and disallowed transitions return 409.
 
 The order count includes cancellations. Revenue measures delivered order value in cents using demo cards. No funds are collected. The top five foods use delivered quantities. Charts group delivered orders by placement date in Africa/Johannesburg, including the current day and week. Each point contains start and totalCents. Empty periods show zero. The daily chart spans seven days and the weekly chart spans eight weeks beginning on Mondays.
+
+## Food photos and the Loaf & Purr menu
+
+Run the backend and start Expo with npm start from frontend after npm ci. The Android Studio emulator reaches the computer via 10.0.2.2. The API uses port 3000. Set EXPO_PUBLIC_API_URL to an accessible API origin for other devices.
+
+Place public photos in backend/public/food and save only the filename in menu_items.image. Use letters, numbers, underscores or hyphens and a JPG, JPEG, PNG or WebP extension. Change the filename when replacing an image to avoid cached copies. Run node --env-file=.env --import tsx --test tests/images.test.cjs from backend to test this route.
+
+The optional backend/database/loaf-samples.sql adds three items from the [Loaf & Purr reference](https://www.figma.com/design/NbD3OxMpt4OEMmQNA3q4It/?node-id=8-135) to a development database. The example prices come from the design. The app uses the actual menu returned by the API.
+
+The bun, toastie and cappuccino photos come from the supplied Figma design. The original three dishes use Unsplash photos of a [burger](https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=960&q=85&fit=crop&fm=jpg), [lemonade](https://images.unsplash.com/photo-1621263764928-df1444c5e859?w=960&q=85&fit=crop&fm=jpg) and [cake](https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=960&q=85&fit=crop&fm=jpg).
