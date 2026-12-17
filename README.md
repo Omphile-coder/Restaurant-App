@@ -37,4 +37,5 @@ Run npm test from backend after database setup. The tests use temporary tables i
 - POST /auth/register accepts name, surname, email, password, address, contactNumber (7 to 15 digits, optional leading +) and testCard (demo-visa or demo-mastercard). Use fictional data only. Passwords require 15 or more characters and at most 72 UTF-8 bytes.
 - POST /auth/login accepts email and password. It returns a bearer token valid for 15 minutes. The two POST routes share a limit of 20 attempts per IP every 15 minutes in this process.
 - GET /auth/me requires the Authorization header with Bearer followed by a space and the token.
+- PATCH /auth/me uses the same bearer token. Send one or more of name, surname, email, contactNumber, address and testCard. Omitted fields stay unchanged. Use the updated email at the next login.
 - GET /menu and GET /menu/:id remain public. Creating, editing and deleting items require an authenticated admin. Registration always creates customers. A trusted database operator must grant admin access separately.
