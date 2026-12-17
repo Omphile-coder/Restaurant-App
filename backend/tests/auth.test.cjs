@@ -1,0 +1,73 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { once } = require("node:events");
+const { randomUUID } = require("node:crypto");
+const jwt = require("jsonwebtoken");
+const { app } = require("../app.ts");
+const { pool } = require("../config/db.ts");
+
+test("registration, login, profiles and menu permissions", async () => {
+  const client = await pool.connect();
+  const query = pool.query;
+  let server;
+  try {
+    await client.query("BEGIN");
+    for (const table of ["users", "categories", "menu_items"]) {
+      await client.query(`CREATE TEMP TABLE ${table} (LIKE public.${table} INCLUDING ALL) ON COMMIT DROP`);
+    }
+    await client.query("SET LOCAL search_path = pg_temp, pg_catalog");
+    await client.query("INSERT INTO categories (name) VALUES ('Burgers')");
+    pool.query = client.query.bind(client);
+    server = app.listen(0, "127.0.0.1");
+    await once(server, "listening");
+    const url = "http://127.0.0.1:" + server.address().port;
+
+    async function request(method, path, status, body, token) {
+      const headers = { "Content-Type": "application/json" };
+      if (token) headers.Authorization = "Bearer " + token;
+      const response = await fetch(url + path, { method, headers, body: JSON.stringify(body) });
+      assert.equal(response.status, status, method + " " + path);
+      if (status !== 204) return response.json();
+    }
+
+    const email = "Customer@example.com";
+    const password = randomUUID();
+    const account = { email, password, name: "Test", surname: "Guest", contactNumber: "0123456789",
+      address: "Demo Street", testCard: "demo-visa", role: "admin" };
+    await request("POST", "/auth/register", 400, { ...account, password: "short" });
+    await request("POST", "/auth/register", 400, { ...account, testCard: "other" });
+    const user = await request("POST", "/auth/register", 201, account);
+    assert.equal(user.role, "customer");
+    assert.equal(user.email, email.toLowerCase());
+    assert.equal(Object.keys(user).some(k => /password|hash/i.test(k)), false);
+    const stored = await client.query("SELECT password_hash FROM users");
+    assert.ok(stored.rows[0].password_hash.startsWith("$2"));
+    await request("POST", "/auth/register", 409, { ...account, email: user.email });
+    await request("POST", "/auth/login", 401, { email, password: randomUUID() });
+    const { token } = await request("POST", "/auth/login", 200, { email, password });
+    await request("GET", "/auth/me", 401);
+    await request("GET", "/auth/me", 401, undefined, token + "x");
+    const expired = jwt.sign({}, process.env.JWT_SECRET, { subject: String(user.id),
+      issuer: "restaurant-api", audience: "restaurant-app", expiresIn: -10 });
+    await request("GET", "/auth/me", 401, undefined, expired);
+    assert.deepEqual(await request("GET", "/auth/me", 200, undefined, token), user);
+    await request("GET", "/menu", 200);
+    for (const [verb, path] of [["POST", "/menu"], ["PUT", "/menu/1"], ["DELETE", "/menu/1"]]) {
+      await request(verb, path, 401);
+      await request(verb, path, 403, undefined, token);
+    }
+    await client.query("UPDATE users SET role = 'admin' WHERE id = $1", [user.id]);
+    const food = { name: "Burger", description: "Test", category: "Burgers", image: "test.jpg", price: 25 };
+    const item = await request("POST", "/menu", 201, food, token);
+    const path = "/menu/" + item.id;
+    await request("GET", path, 200);
+    await request("PUT", path, 200, { ...food, price: 30 }, token);
+    await request("DELETE", path, 204, undefined, token);
+  } finally {
+    server?.close();
+    pool.query = query;
+    await client.query("ROLLBACK");
+    client.release();
+    await pool.end();
+  }
+});
