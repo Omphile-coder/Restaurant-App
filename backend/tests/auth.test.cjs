@@ -9,6 +9,7 @@ const { pool } = require("../config/db.ts");
 test("registration, login, profiles and menu permissions", async () => {
   const client = await pool.connect();
   const query = pool.query;
+  const connect = pool.connect;
   let server;
   try {
     await client.query("BEGIN");
@@ -118,9 +119,61 @@ test("registration, login, profiles and menu permissions", async () => {
     assert.equal((await request("POST", drink + "/quote", 200, { quantity: 2, optionIds: [] })).totalCents, 5000);
     await request("GET", "/menu/abc/options", 400);
     await request("GET", "/menu/99999/options", 404);
+
+    await client.query(readFileSync("database/cart.sql", "utf8")
+      .replaceAll("CREATE TABLE IF NOT EXISTS", "CREATE TEMP TABLE IF NOT EXISTS"));
+    // Keep claim transactions inside the test transaction on this temporary connection.
+    pool.connect = async () => ({
+      query: (sql, args) => client.query(({ BEGIN: "SAVEPOINT claim_cart",
+        COMMIT: "RELEASE SAVEPOINT claim_cart", ROLLBACK: "ROLLBACK TO claim_cart" })[sql] || sql, args),
+      release() {}
+    });
+    const { guestToken } = await request("POST", "/cart/guest", 201);
+    const otherGuest = await request("POST", "/cart/guest", 201);
+    const guest = { "X-Cart-Token": guestToken };
+    const stranger = { "X-Cart-Token": otherGuest.guestToken };
+    const customer = { Authorization: "Bearer " + second.token };
+    const customer2 = { Authorization: "Bearer " + token };
+    async function cart(method, path, status, headers, body) {
+      const r = await fetch(url + "/cart" + path, { method,
+        headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body) });
+      assert.equal(r.status, status, method + " /cart" + path);
+      if (status !== 204) return r.json();
+    }
+    await cart("GET", "", 401, {});
+    await cart("GET", "", 401, { ...guest, Authorization: "Bearer invalid" });
+    await cart("POST", "/checkout", 401, guest);
+    await cart("POST", "/checkout", 400, customer);
+    const combo = { itemId: options.id, quantity: 2, optionIds: ids("Chips", "Extra cheese"), totalCents: 1 };
+    await cart("POST", "/items", 400, guest, { ...combo, optionIds: [] });
+    const first = await cart("POST", "/items", 201, guest, combo);
+    assert.equal(first.totalCents, 19000);
+    const secondLine = await cart("POST", "/items", 201, guest, { ...combo, quantity: 1, optionIds: ids("Pap") });
+    assert.notEqual(first.lineId, secondLine.lineId);
+    const line = "/items/" + first.lineId;
+    assert.equal((await cart("GET", "", 200, guest)).totalCents, 27500);
+    await cart("PATCH", line, 404, stranger, { quantity: 9 });
+    await cart("DELETE", line, 404, stranger);
+    await cart("PATCH", line, 400, guest, { quantity: 0 });
+    assert.equal((await cart("PATCH", line, 200, guest, { quantity: 1 })).totalCents, 9500);
+    assert.equal((await cart("PATCH", line, 200, guest, { optionIds: ids("Salad", "Coke") })).totalCents, 10000);
+    await cart("POST", "/items", 201, customer, { itemId: Number(drink.split("/").pop()) });
+    await cart("POST", "/claim", 401, guest);
+    await cart("POST", "/claim", 204, { ...guest, ...customer });
+    await cart("GET", "", 401, guest);
+    await cart("POST", "/claim", 404, { ...guest, ...customer });
+    await cart("DELETE", line, 404, customer2);
+    const checkout = await cart("POST", "/checkout", 200, customer);
+    assert.equal(checkout.items.length, 3);
+    assert.equal(checkout.totalCents, 21000);
+    await cart("DELETE", line, 204, customer);
+    assert.equal((await cart("GET", "", 200, customer)).totalCents, 11000);
+    await cart("DELETE", "", 204, customer);
+    assert.deepEqual(await cart("GET", "", 200, customer), { items: [], totalCents: 0 });
   } finally {
     server?.close();
     pool.query = query;
+    pool.connect = connect;
     await client.query("ROLLBACK");
     client.release();
     await pool.end();
