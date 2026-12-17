@@ -58,3 +58,11 @@ All amounts are integer cents. Use fictional data. Keep guest tokens and login t
 5. POST /cart/checkout requires a signed-in customer and a nonempty cart. It returns a fresh preview only. No payment or order occurs.
 
 The API recalculates totals from the menu. A stale selection can return 409 with its lineId. Edit or remove it. Guest carts currently have no automatic expiry.
+
+## Checkout and order history
+
+Run npm run db:setup on a fresh development database. Each request below needs the customer's bearer token. Use fictional addresses and demo cards only. No payment is processed.
+
+1. POST /cart/checkout previews a nonempty cart. Send an empty object for saved defaults or supply address and/or testCard (demo-visa or demo-mastercard) for this order only.
+2. Display the items, totalCents, address and testCard. After customer confirmation send POST /orders with checkoutKey, address and testCard from the preview. A 409 means the customer must review a fresh preview. A successful 201 saves the receipt and removes the purchased lines.
+3. GET /orders lists the signed-in customer's orders, newest first. GET /orders/:id returns a single receipt. After a network interruption check order history before retrying.
