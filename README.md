@@ -12,7 +12,12 @@ npm ci
 Copy-Item .env.example .env
 ~~~
 
-Set DATABASE_URL in backend/.env to your PostgreSQL connection string. Keep it private. If .env already exists, skip the copy step.
+Set DATABASE_URL in backend/.env to your PostgreSQL connection string. For a new installation, generate a private JWT_SECRET with the command below and paste the result after JWT_SECRET= in backend/.env. Keep an existing key unchanged.
+
+~~~powershell
+node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"
+~~~
+ Keep it private. If .env already exists, skip the copy step.
 
 ~~~powershell
 npm run check
@@ -24,3 +29,12 @@ npm start
 The setup script creates categories and menu_items and seeds three sample dishes and drinks. It skips existing names within each category. Run it only against your intended development database.
 
 Open [the menu](http://127.0.0.1:3000/menu) on the same computer. GET /menu returns an array with each item's ID, name, category, description, price in rand and image filename. Images are placeholders. Press Ctrl+C to stop the server.
+
+## Authentication
+
+Run npm test from backend after database setup. The tests use temporary tables in a transaction. The API listens on loopback for local development.
+
+- POST /auth/register accepts name, surname, email, password, address, contactNumber (7 to 15 digits, optional leading +) and testCard (demo-visa or demo-mastercard). Use fictional data only. Passwords require 15 or more characters and at most 72 UTF-8 bytes.
+- POST /auth/login accepts email and password. It returns a bearer token valid for 15 minutes. The two POST routes share a limit of 20 attempts per IP every 15 minutes in this process.
+- GET /auth/me requires the Authorization header with Bearer followed by a space and the token.
+- GET /menu and GET /menu/:id remain public. Creating, editing and deleting items require an authenticated admin. Registration always creates customers. A trusted database operator must grant admin access separately.
