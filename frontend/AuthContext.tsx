@@ -64,6 +64,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSession(null);
   }
 
+  useEffect(() => {
+    if (!session) return;
+    const remaining = Math.max(0, session.expiresAt - Date.now());
+    const timer = setTimeout(signOut, remaining);
+    return () => clearTimeout(timer);
+  }, [session]);
+
   function retry() {
     setStatus("checking");
     setAttempt(n => n + 1);
