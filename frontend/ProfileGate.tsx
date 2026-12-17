@@ -26,7 +26,19 @@ export default function ProfileGate(props: Props) {
             </Pressable>
           </>
         ) : (
-          <Text>Could not verify your session.</Text>
+          <>
+            <Text style={styles.body} accessibilityRole="alert">
+              {status === "clearFailed" ? "Could not remove the saved session. Try signing out again." : "Could not verify your session. Check your connection."}
+            </Text>
+            {status === "offline" && (
+              <Pressable accessibilityRole="button" onPress={retry}>
+                <Text style={styles.retry}>Try again</Text>
+              </Pressable>
+            )}
+            <Pressable accessibilityRole="button" onPress={signOut}>
+              <Text style={styles.retry}>Clear saved session</Text>
+            </Pressable>
+          </>
         )}
       </View>
       <BottomTabs current="Profile" select={tab => {
