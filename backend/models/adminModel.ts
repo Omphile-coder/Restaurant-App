@@ -16,3 +16,12 @@ export async function saveRestaurant(name: string, address: string, phone: strin
   );
   return result.rows[0];
 }
+
+export async function orders(before: number | null) {
+  const result = await pool.query(
+    `SELECT o.id, o.status, o.created_at AS "createdAt", o.total_cents::float8 AS "totalCents",
+            u.name, u.surname FROM orders o JOIN users u ON u.id = o.user_id
+     WHERE ($1::integer IS NULL OR o.id < $1) ORDER BY o.id DESC LIMIT 50`, [before]
+  );
+  return result.rows;
+}

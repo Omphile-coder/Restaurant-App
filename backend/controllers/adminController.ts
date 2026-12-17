@@ -14,3 +14,10 @@ export const saveRestaurant: RequestHandler = async (req, res) => {
   }
   res.json(await admin.saveRestaurant(name.trim(), address.trim(), phone.trim(), openingHours.trim()));
 };
+
+export const orders: RequestHandler = async (req, res) => {
+  const raw = req.query.before;
+  const before = typeof raw === "string" ? parseId(raw) : null;
+  if (raw !== undefined && !before) return res.status(400).json({ error: "Invalid bookmark." });
+  res.json(await admin.orders(before));
+};
