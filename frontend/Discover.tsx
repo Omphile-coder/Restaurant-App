@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
-
+import { CinnamonBun } from "./FoodImage";
 import { styles } from "./theme";
 
 type DiscoverProps = {
@@ -22,7 +22,7 @@ export function Discover({ openMenu, children }: DiscoverProps) {
         <Text accessibilityRole="header" style={styles.headline}>Good food, better company.</Text>
         <Text style={styles.body}>Fresh bakes, savoury bites and drinks from our little cat caf&#233;.</Text>
       </View>
-
+      <CinnamonBun />
       <View style={styles.categoryBrowse}>
         <Text style={styles.sectionTitle}>What sounds good?</Text>
         {children}

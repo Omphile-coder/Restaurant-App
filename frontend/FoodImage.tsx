@@ -9,10 +9,14 @@ export default function FoodImage({ food, large = false }: Props) {
   return <Photo key={uri} uri={uri} name={food.name} large={large} />;
 }
 
-function Photo({ uri, name, large }: { uri: string | null; name: string; large: boolean }) {
+export function CinnamonBun() {
+  return <Photo uri={foodImageUrl("bun.png")} name="Paw-print cinnamon bun" large={false} hero />;
+}
+
+function Photo({ uri, name, large, hero }: { uri: string | null; name: string; large: boolean; hero?: boolean }) {
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
   return (
-    <View style={[styles.frame, large && styles.large]}>
+    <View style={[styles.frame, large && styles.large, hero && styles.hero]}>
       {!uri || state === "failed" ? (
         <Text style={styles.label}>Photo unavailable</Text>
       ) : (
@@ -36,5 +40,6 @@ const styles = StyleSheet.create({
   frame: { width: "100%", aspectRatio: 318 / 160, borderRadius: 12, overflow: "hidden",
     backgroundColor: "#F8F0DD", alignItems: "center", justifyContent: "center" },
   large: { aspectRatio: 342 / 258, borderRadius: 18 },
+  hero: { aspectRatio: 342 / 225, borderRadius: 18 },
   label: { color: "#666A78", fontFamily: "Karla" },
 });
