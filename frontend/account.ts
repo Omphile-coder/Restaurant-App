@@ -25,7 +25,7 @@ export function validate(form: Form, registering: boolean) {
 export async function submitAccount(form: Form, registering: boolean, signal: AbortSignal): Promise<Session | null> {
   const email = form.email.trim().toLowerCase();
   const body = registering ? { ...form, email } : { email, password: form.password };
-  const path = "/auth/register";
+  const path = registering ? "/auth/register" : "/auth/login";
   const response = await fetch(api + path, {
     method: "POST", signal,
     headers: { "Content-Type": "application/json" },
@@ -35,6 +35,9 @@ export async function submitAccount(form: Form, registering: boolean, signal: Ab
   if (response.status === 401) throw new Error("Incorrect email or password.");
   if (response.status === 429) throw new Error("Too many attempts. Please try again later.");
   if (response.status === 400) throw new Error("Check your details and try again.");
-  if (response.status !== 201) throw new Error("Registration failed.");
-  return null;
+  if (registering && response.status === 201) return null;
+  if (registering || !response.ok) throw new Error("Account service unavailable. Try again later.");
+  const data = await response.json();
+  if (!data.token || typeof data.token !== "string" || !Number.isFinite(data.expiresIn)) throw new Error("Invalid login response.");
+  return { email, token: data.token, expiresAt: Date.now() + data.expiresIn * 1000 };
 }

@@ -53,7 +53,7 @@ export default function Register({ navigation, session, setSession }: Props) {
         setVisible(false);
         setSession(result);
       } else {
-        switchMode(true, "Account created.");
+        switchMode(false, "Account created. Sign in to continue.");
       }
     } catch (error) {
       if (controller.signal.aborted) setMessage("Request timed out. Check your connection and try signing in.");
@@ -133,6 +133,9 @@ export default function Register({ navigation, session, setSession }: Props) {
               {!!message && <Text accessibilityRole="alert" style={styles.body}>{message}</Text>}
               <Pressable accessibilityRole="button" disabled={busy} onPress={submit} style={s.primary}>
                 <Text style={s.buttonText}>{busy ? "Please wait..." : title}</Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" disabled={busy} onPress={() => switchMode(!registering)}>
+                <Text style={styles.retry}>{registering ? "Already registered? SIGN IN" : "New here? CREATE AN ACCOUNT"} &#8594;</Text>
               </Pressable>
             </>
           )}
