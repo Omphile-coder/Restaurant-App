@@ -50,6 +50,18 @@ export async function dashboard() {
     WITH sales AS (
       SELECT id, total_cents, created_at AT TIME ZONE 'Africa/Johannesburg' AS local_time
       FROM orders WHERE status = 'delivered'
+    ), periods AS (
+      SELECT unit, start_time, step
+      FROM (VALUES ('day', 6, interval '1 day'), ('week', 7, interval '1 week')) AS ranges(unit, back, step)
+      CROSS JOIN LATERAL generate_series(
+        date_trunc(unit, now() AT TIME ZONE 'Africa/Johannesburg') - back * step,
+        date_trunc(unit, now() AT TIME ZONE 'Africa/Johannesburg'), step
+      ) AS dates(start_time)
+    ), chart AS (
+      SELECT unit, start_time, json_build_object('start', to_char(start_time,'YYYY-MM-DD'),
+        'totalCents', COALESCE(sum(total_cents),0)) AS point
+      FROM periods LEFT JOIN sales ON local_time >= start_time AND local_time < start_time + step
+      GROUP BY unit, start_time
     ), popular AS (
       SELECT menu_item_id AS "itemId", (array_agg(name ORDER BY i.id DESC))[1] AS name, sum(quantity) AS quantity
       FROM order_items i JOIN sales s ON s.id = i.order_id
@@ -58,6 +70,9 @@ export async function dashboard() {
     SELECT (SELECT count(*)::int FROM users WHERE role = 'customer') AS customers,
            (SELECT count(*)::int FROM orders) AS orders,
            (SELECT COALESCE(sum(total_cents),0)::float8 FROM sales) AS "revenueCents",
-           COALESCE((SELECT json_agg(p ORDER BY quantity DESC, "itemId") FROM popular p),'[]') AS "popularItems"`);
+           COALESCE((SELECT json_agg(p ORDER BY quantity DESC, "itemId") FROM popular p),'[]') AS "popularItems",
+           json_agg(point ORDER BY start_time) FILTER (WHERE unit = 'day') AS daily,
+           json_agg(point ORDER BY start_time) FILTER (WHERE unit = 'week') AS weekly
+    FROM chart`);
   return result.rows[0];
 }
