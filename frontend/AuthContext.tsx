@@ -14,6 +14,12 @@ type Auth = {
 };
 
 const Context = createContext<Auth | null>(null);
+export function useAuth() {
+  const value = useContext(Context);
+  if (!value) throw new Error("useAuth requires AuthProvider");
+  return value;
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [status, setStatus] = useState<Status>("checking");
