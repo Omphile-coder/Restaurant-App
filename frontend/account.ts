@@ -7,3 +7,12 @@ export const emptyForm = {
 };
 export type Form = typeof emptyForm;
 export type Session = { email: string; token: string; expiresAt: number };
+
+export function validate(form: Form, registering: boolean) {
+  if (registering && (!form.name.trim() || !form.surname.trim())) return "Enter your first name and surname.";
+  const email = form.email.trim();
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return "Enter a valid email address.";
+  if (!/^\+?[0-9]{7,15}$/.test(form.contactNumber.trim())) return "Enter 7 to 15 digits, optionally starting with +.";
+  if (!form.address.trim()) return "Enter your delivery address.";
+  return "";
+}
