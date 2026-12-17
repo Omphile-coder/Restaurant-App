@@ -73,7 +73,7 @@ function MenuScreen({ navigation }: NativeStackScreenProps<Routes, "Menu">) {
                 accessibilityLabel={"View " + item.name}
                 onPress={() => navigation.navigate("FoodDetails", { id: item.id })}
               >
-                <Text>View item</Text>
+                <Text style={styles.action}>View item</Text>
               </Pressable>
             </View>
           )}
@@ -92,5 +92,6 @@ const styles = StyleSheet.create({
   name: { fontWeight: "700", fontSize: 18 },
   detail: { color: "#515D56", marginVertical: 6 },
   price: { color: "#166246", fontSize: 16, fontWeight: "700" },
+  action: { marginTop: 12, padding: 14, textAlign: "center", backgroundColor: "#166246", color: "white", borderRadius: 10, fontWeight: "700" },
   retry: { paddingVertical: 16, color: "#166246", fontWeight: "700" },
 });
