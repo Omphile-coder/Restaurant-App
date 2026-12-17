@@ -20,6 +20,11 @@ export async function getMenu(signal: AbortSignal): Promise<Food[]> {
   return foods;
 }
 
+export function foodImageUrl(filename: string) {
+  if (!/^[a-z0-9_-]+\.(jpe?g|png|webp)$/i.test(filename)) return null;
+  return api.replace(/\/+$/, "") + "/images/food/" + filename;
+}
+
 export function groupMenu(foods: Food[]) {
   const groups = new Map<string, Food[]>();
   for (const food of foods) {
