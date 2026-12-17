@@ -27,7 +27,16 @@ export default function FoodDetails({ route, navigation }: Props) {
   return (
     <SafeAreaView edges={["left", "right", "bottom"]}>
       <ScrollView contentContainerStyle={styles.content}>
-        {typeof result !== "string" && (
+        {result === "loading" && <ActivityIndicator color="#166246" accessibilityLabel="Loading food" />}
+        {typeof result === "string" ? (
+          result !== "loading" && (
+            <View>
+              <Text>
+                {result === "missing" ? "We couldn't load this dish." : "We couldn't load this dish."}
+              </Text>
+            </View>
+          )
+        ) : (
           <View>
             <Text>{result.category}</Text>
             <Text accessibilityRole="header">{result.name}</Text>
