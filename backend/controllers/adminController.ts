@@ -29,3 +29,15 @@ export const receipt: RequestHandler = async (req, res) => {
   if (!order) return res.status(404).json({ error: "Order not found." });
   res.json(order);
 };
+
+export const changeStatus: RequestHandler = async (req, res) => {
+  const id = parseId(String(req.params.id));
+  const status = req.body?.status;
+  if (!id || !["preparing", "ready", "delivered", "cancelled"].includes(status)) {
+    return res.status(400).json({ error: "Invalid order ID or status." });
+  }
+  const updated = await admin.changeStatus(id, status);
+  if (!updated) return res.status(404).json({ error: "Order not found." });
+  if (updated === "conflict") return res.status(409).json({ error: "Status change not allowed." });
+  res.json(updated);
+};

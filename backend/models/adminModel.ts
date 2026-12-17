@@ -31,3 +31,10 @@ export async function receipt(id: number) {
   if (!owner.rowCount) return null;
   return (await history(owner.rows[0].user_id, id))[0];
 }
+
+export async function changeStatus(id: number, status: string) {
+  const result = await pool.query(
+    `UPDATE orders SET status = $2 WHERE id = $1 RETURNING id, status`, [id, status]
+  );
+  return result.rows[0];
+}
