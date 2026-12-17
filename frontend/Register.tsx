@@ -84,6 +84,23 @@ export default function Register({ navigation, session, setSession }: Props) {
                   </View>
                 );
               })}
+              {registering && (
+                <View style={styles.copy}>
+                  <Text style={styles.chipText}>Test card</Text>
+                  <View style={styles.filters}>
+                    {(Object.keys(cards) as Form["testCard"][]).map(id => {
+                      const selected = form.testCard === id;
+                      return (
+                        <Pressable key={id} accessibilityRole="radio" accessibilityState={{ checked: selected }} disabled={busy}
+                          style={[styles.chip, selected && styles.selected]} onPress={() => setForm(old => ({ ...old, testCard: id }))}>
+                          <Text style={[styles.chipText, selected && styles.activeText]}>{cards[id]}</Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                  <Text style={styles.detail}>Demo cards only. No real payment details are needed.</Text>
+                </View>
+              )}
             </>
           )}
         </ScrollView>
