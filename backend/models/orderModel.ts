@@ -49,3 +49,15 @@ export async function checkout(userId: number, details: Delivery) {
     db.release();
   }
 }
+
+
+async function saveOrder(db: PoolClient, userId: number, details: Delivery, preview: Awaited<ReturnType<typeof summary>>) {
+    const saved = await db.query(
+      `INSERT INTO orders (user_id, address, test_card, total_cents)
+       VALUES ($1, $2, $3, $4)
+       RETURNING id, status, created_at AS "createdAt"`,
+      [userId, details.address, details.testCard, preview.totalCents]
+    );
+    const order = saved.rows[0];
+  return order;
+}
