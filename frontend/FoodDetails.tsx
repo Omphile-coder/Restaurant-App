@@ -32,8 +32,14 @@ export default function FoodDetails({ route, navigation }: Props) {
           result !== "loading" && (
             <View>
               <Text>
-                {result === "missing" ? "We couldn't load this dish." : "We couldn't load this dish."}
+                {result === "missing" ? "This dish is no longer available." : "We couldn't load this dish."}
               </Text>
+              <Pressable accessibilityRole="button" onPress={() => {
+                if (result === "missing") navigation.goBack();
+                else setAttempt(n => n + 1);
+              }}>
+                <Text>{result === "missing" ? "Back to menu" : "Try again"}</Text>
+              </Pressable>
             </View>
           )
         ) : (
