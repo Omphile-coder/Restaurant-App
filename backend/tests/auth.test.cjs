@@ -86,6 +86,38 @@ test("registration, login, profiles and menu permissions", async () => {
     await request("GET", path, 200);
     await request("PUT", path, 200, { ...food, price: 30 }, token);
     await request("DELETE", path, 204, undefined, token);
+
+    // The existing transaction uses temporary tables only.
+    const { readFileSync } = require("node:fs");
+    await client.query(readFileSync("database/setup.sql", "utf8"));
+    const optionsSQL = readFileSync("database/options.sql", "utf8")
+      .replaceAll("CREATE TABLE IF NOT EXISTS", "CREATE TEMP TABLE IF NOT EXISTS");
+    await client.query(optionsSQL);
+    await client.query(optionsSQL);
+    const menu = await request("GET", "/menu", 200);
+    const burger = "/menu/" + menu.find(m => m.name === "Beef Burger").id;
+    const drink = "/menu/" + menu.find(m => m.name === "Lemonade").id;
+    const options = await request("GET", burger + "/options", 200);
+    assert.equal(options.groups.length, 4);
+    const choices = options.groups.flatMap(g => g.options);
+    assert.equal(choices.length, 10);
+    const ids = (...names) => names.map(name => choices.find(o => o.name === name).id);
+    const quote = (optionIds, quantity, status = 400) =>
+      request("POST", burger + "/quote", status, { optionIds, quantity, totalCents: 1 });
+    const bill = await quote(ids("Chips", "Extra cheese", "No tomato"), 2, 200);
+    assert.equal(bill.unitCents, 9500);
+    assert.equal(bill.totalCents, 19000);
+    assert.equal((await quote(ids("Pap", "Coke"), 1, 200)).totalCents, 10000);
+    await quote([], 1);
+    await quote(ids("Chips", "Pap"), 1);
+    await quote(ids("Pap", "Pap"), 1);
+    await quote(ids("Pap", "Coke", "Lemonade"), 1);
+    await quote(ids("Salad"), 0);
+    await quote(ids("Salad"), 1.2);
+    await request("POST", drink + "/quote", 400, { quantity: 1, optionIds: ids("Chips") });
+    assert.equal((await request("POST", drink + "/quote", 200, { quantity: 2, optionIds: [] })).totalCents, 5000);
+    await request("GET", "/menu/abc/options", 400);
+    await request("GET", "/menu/99999/options", 404);
   } finally {
     server?.close();
     pool.query = query;
