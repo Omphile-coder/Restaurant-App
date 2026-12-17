@@ -45,3 +45,16 @@ Run npm test from backend after database setup. The tests use temporary tables i
 Run npm run db:setup in backend to load the sample menu and options. GET /menu/:id/options returns the base price in cents and the available groups. Use the option IDs returned by this request. They can vary between databases.
 
 POST /menu/:id/quote accepts a JSON object with quantity (1 to 99) and optionIds (an array of distinct integers). For an item without options, send an empty array. Both endpoints are public. Prices in this preview are in cents. Divide totalCents by 100 for rand. The preview does not save a cart or order.
+
+## Shopping cart
+
+Run npm run db:setup to create the cart tables on a new development database.
+All amounts are integer cents. Use fictional data. Keep guest tokens and login tokens private.
+
+1. A guest calls POST /cart/guest once and saves guestToken. Send it as X-Cart-Token on subsequent guest requests.
+2. A signed-in user sends Authorization with Bearer and the login token. After a guest signs in, call POST /cart/claim with both headers once. This transfers all guest lines into the account cart and retires the guest token. Discard it after success.
+3. GET /cart returns items and totalCents. POST /cart/items takes itemId, quantity and optionIds. Use IDs from GET /menu/:id/options. Each addition creates a separate line.
+4. PATCH /cart/items/:lineId accepts quantity or optionIds or both. An array replaces the complete selection. DELETE /cart/items/:lineId removes one line. DELETE /cart clears all lines.
+5. POST /cart/checkout requires a signed-in customer and a nonempty cart. It returns a fresh preview only. No payment or order occurs.
+
+The API recalculates totals from the menu. A stale selection can return 409 with its lineId. Edit or remove it. Guest carts currently have no automatic expiry.
