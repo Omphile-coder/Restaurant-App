@@ -61,6 +61,24 @@ export default function Register({ navigation, session, setSession }: Props) {
                 <Text accessibilityRole="header" style={styles.headline}>{registering ? "Make yourself at home" : "Welcome back"}</Text>
                 <Text style={styles.body}>{registering ? "Create an account to check out and keep track of your orders." : "Sign in to save your details and place your order."}</Text>
               </View>
+              {fields.map(([key, label, hint]) => {
+                const password = key === "password";
+                if (!registering && !password && key !== "email") return null;
+                return (
+                  <View key={key} style={s.field}>
+                    <Text style={styles.chipText}>{label}</Text>
+                    <View style={s.inputRow}>
+                      <TextInput accessibilityLabel={label} value={form[key]} editable={!busy}
+                        placeholder={password && !registering ? "Enter password" : hint} placeholderTextColor="#666A78"
+                        style={[styles.body, s.input]} secureTextEntry={password && !visible}
+                        autoCapitalize={password || key === "email" ? "none" : "words"} autoCorrect={false}
+                        autoComplete={password ? (registering ? "new-password" : "current-password") : key === "email" ? "email" : "off"}
+                        keyboardType={key === "email" ? "email-address" : key === "contactNumber" ? "phone-pad" : "default"}
+                        onChangeText={value => { setForm(old => ({ ...old, [key]: value })); setMessage(""); }} />
+                    </View>
+                  </View>
+                );
+              })}
             </>
           )}
         </ScrollView>
