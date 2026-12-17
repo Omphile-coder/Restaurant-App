@@ -5,3 +5,12 @@ import { parseId } from "../utils/menuValidation";
 export const restaurant: RequestHandler = async (_req, res) => {
   res.json(await admin.restaurant());
 };
+
+export const saveRestaurant: RequestHandler = async (req, res) => {
+  const { name, address, phone, openingHours } = req.body ?? {};
+  const fields = [name, address, phone, openingHours];
+  if (fields.some(v => typeof v !== "string" || !v.trim() || v.length > 250 || v.includes("\0"))) {
+    return res.status(400).json({ error: "Provide name, address, phone and openingHours (1-250 characters each)." });
+  }
+  res.json(await admin.saveRestaurant(name.trim(), address.trim(), phone.trim(), openingHours.trim()));
+};

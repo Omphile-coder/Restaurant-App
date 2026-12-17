@@ -5,3 +5,14 @@ export async function restaurant() {
   const result = await pool.query('SELECT name, address, phone, opening_hours AS "openingHours" FROM restaurant WHERE id = 1');
   return result.rows[0] ?? null;
 }
+
+export async function saveRestaurant(name: string, address: string, phone: string, hours: string) {
+  const result = await pool.query(
+    `INSERT INTO restaurant (name, address, phone, opening_hours) VALUES ($1,$2,$3,$4)
+     ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, address = EXCLUDED.address,
+       phone = EXCLUDED.phone, opening_hours = EXCLUDED.opening_hours
+     RETURNING name, address, phone, opening_hours AS "openingHours"`,
+    [name, address, phone, hours]
+  );
+  return result.rows[0];
+}
