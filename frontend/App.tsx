@@ -68,6 +68,13 @@ function MenuScreen({ navigation }: NativeStackScreenProps<Routes, "Menu">) {
               <Text style={styles.name}>{item.name}</Text>
               <Text style={styles.detail}>{item.description}</Text>
               <Text style={styles.price}>R{item.price.toFixed(2)}</Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={"View " + item.name}
+                onPress={() => navigation.navigate("FoodDetails", { id: item.id })}
+              >
+                <Text>View item</Text>
+              </Pressable>
             </View>
           )}
         />
