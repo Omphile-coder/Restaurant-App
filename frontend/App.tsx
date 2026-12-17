@@ -88,7 +88,7 @@ export function BrowseScreen({ route, navigation }: NativeStackScreenProps<Route
         keyExtractor={item => String(item.id)}
         ListHeaderComponent={
           discovering ? (
-            <Discover openMenu={() => selectTab("Menu")}>{null}</Discover>
+            <Discover openMenu={() => selectTab("Menu")}>{filters}</Discover>
           ) : (
             <View style={styles.intro}>
               <Text style={styles.brand}>Loaf &amp; Purr</Text>
