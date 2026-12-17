@@ -38,10 +38,12 @@ export default function Register({ navigation, session, setSession }: Props) {
   }
 
   async function submit() {
+    if (request.current) return;
     const problem = validate(form, registering);
     if (problem) return;
     const controller = new AbortController();
     request.current = controller;
+    setBusy(true);
     setMessage("");
     const timeout = setTimeout(() => controller.abort(), 20000);
     try {
@@ -60,6 +62,7 @@ export default function Register({ navigation, session, setSession }: Props) {
     } finally {
       clearTimeout(timeout);
       request.current = null;
+      setBusy(false);
     }
   }
 
