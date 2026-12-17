@@ -1,5 +1,5 @@
 import { AuthProvider } from "./AuthContext";
-import Register from "./Register";
+import ProfileGate from "./ProfileGate";
 import { BottomTabs, Discover } from "./Discover";
 import FoodImage from "./FoodImage";
 import { styles } from "./theme";
@@ -34,7 +34,7 @@ export default function App() {
           <Stack.Navigator initialRouteName="Discover" screenOptions={{ headerShown: false }}>
             <Stack.Screen name="Discover" component={BrowseScreen} />
             <Stack.Screen name="Menu" component={BrowseScreen} />
-            <Stack.Screen name="Register" component={Register} />
+            <Stack.Screen name="Register" component={ProfileGate} />
             <Stack.Screen name="FoodDetails" component={FoodDetails} />
           </Stack.Navigator>
         </NavigationContainer>
