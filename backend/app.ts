@@ -1,3 +1,4 @@
+import adminRoutes from "./routes/adminRoutes";
 import orderRoutes from "./routes/orderRoutes";
 import cartRoutes from "./routes/cartRoutes";
 import express from "express";
@@ -10,6 +11,8 @@ app.use("/auth", authRoutes);
 app.use("/menu", menuRoutes);
 app.use("/cart", cartRoutes);
 app.use("/orders", orderRoutes);
+
+app.use("/admin", adminRoutes);
 
 const handleError: ErrorRequestHandler = (error, _req, res, next) => {
   if (res.headersSent) return next(error);
