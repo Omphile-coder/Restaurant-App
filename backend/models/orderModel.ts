@@ -3,7 +3,7 @@ import { pool } from "../config/db";
 import type { Line } from "./cartModel";
 import { findOptions } from "./optionModel";
 import { quote } from "../utils/price";
-import { problem, type Delivery } from "../utils/checkout";
+import { checkoutKey, problem, type Delivery } from "../utils/checkout";
 
 async function summary(db: PoolClient, userId: number, details: Delivery, placing: boolean) {
   const cart = await db.query("SELECT id FROM carts WHERE user_id = $1" + (placing ? " FOR UPDATE" : ""), [userId]);
@@ -27,7 +27,7 @@ async function summary(db: PoolClient, userId: number, details: Delivery, placin
   }
   if (!Number.isSafeInteger(totalCents)) throw problem(400, "Total too large.");
   const receipt = { ...details, items, totalCents };
-  return receipt;
+  return { ...receipt, checkoutKey: checkoutKey(userId, receipt) };
 }
 
 export async function checkout(userId: number, details: Delivery) {
