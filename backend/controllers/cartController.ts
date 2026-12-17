@@ -44,6 +44,7 @@ async function price(line: carts.Line) {
 
 export const view: RequestHandler = async (_req, res) => {
   const lines = await carts.list(res.locals.cartId);
+  if (_req.method === "POST" && !lines.length) return res.status(400).json({ error: "Cart is empty." });
   const items = [];
   let totalCents = 0;
   for (const line of lines) {
