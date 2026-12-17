@@ -51,6 +51,29 @@ test("registration, login, profiles and menu permissions", async () => {
       issuer: "restaurant-api", audience: "restaurant-app", expiresIn: -10 });
     await request("GET", "/auth/me", 401, undefined, expired);
     assert.deepEqual(await request("GET", "/auth/me", 200, undefined, token), user);
+    const patch = (body, status = 200) => request("PATCH", "/auth/me", status, body, token);
+    await request("PATCH", "/auth/me", 401, { name: "New" });
+    await request("PATCH", "/auth/me", 401, { name: "New" }, expired);
+    const other = await request("POST", "/auth/register", 201, { ...account, email: "other@example.com" });
+    const second = await request("POST", "/auth/login", 200, { email: other.email, password });
+    for (const invalid of [{}, [], { role: "admin" }, { id: other.id, name: "Wrong" },
+      { password }, { address: null }, { surname: " " }, { name: 5 }, { email: "bad" },
+      { contactNumber: "123" }, { testCard: "other" }]) {
+      await patch(invalid, 400);
+    }
+    const moved = await patch({ address: "  45 Example Lane  " });
+    assert.deepEqual(moved, { ...user, address: "45 Example Lane" });
+    await client.query("SAVEPOINT email_conflict");
+    await patch({ email: other.email.toUpperCase(), name: "Wrong" }, 409);
+    await client.query("ROLLBACK TO email_conflict");
+    assert.deepEqual(await request("GET", "/auth/me", 200, undefined, token), moved);
+    const edits = { name: "Jane", surname: "Guest2", contactNumber: "+27712345678",
+      testCard: "demo-mastercard", email: "NEW@example.com" };
+    const updated = await patch(edits);
+    assert.deepEqual(updated, { ...moved, ...edits, email: "new@example.com" });
+    assert.deepEqual(await request("GET", "/auth/me", 200, undefined, second.token), other);
+    await request("POST", "/auth/login", 401, { email, password });
+    await request("POST", "/auth/login", 200, { email: updated.email, password });
     await request("GET", "/menu", 200);
     for (const [verb, path] of [["POST", "/menu"], ["PUT", "/menu/1"], ["DELETE", "/menu/1"]]) {
       await request(verb, path, 401);
