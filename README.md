@@ -66,3 +66,20 @@ Run npm run db:setup on a fresh development database. Each request below needs t
 1. POST /cart/checkout previews a nonempty cart. Send an empty object for saved defaults or supply address and/or testCard (demo-visa or demo-mastercard) for this order only.
 2. Display the items, totalCents, address and testCard. After customer confirmation send POST /orders with checkoutKey, address and testCard from the preview. A 409 means the customer must review a fresh preview. A successful 201 saves the receipt and removes the purchased lines.
 3. GET /orders lists the signed-in customer's orders, newest first. GET /orders/:id returns a single receipt. After a network interruption check order history before retrying.
+
+## Admin dashboard
+
+Run the backend database setup before first use. Send an existing admin's bearer token on every request. Guests receive 401 and customers receive 403. Registration never grants admin access.
+
+| Method | Path | Result |
+| --- | --- | --- |
+| GET | /admin/dashboard | Customer and order counts, revenueCents, popularItems, daily and weekly |
+| GET | /admin/restaurant | Profile or null before first save |
+| PUT | /admin/restaurant | Create or replace name, address, phone and openingHours (required strings of 1-250 characters) |
+| GET | /admin/orders | Newest 50 orders across customers. Use ?before=42 to continue below ID 42 |
+| GET | /admin/orders/:id | Saved receipt including selections and delivery address |
+| PATCH | /admin/orders/:id/status | Send {"status":"preparing"} to start a placed order |
+
+Orders move from placed to preparing to ready to delivered. Cancellation is allowed while placed or preparing. Invalid values return 400, missing orders return 404 and disallowed transitions return 409.
+
+The order count includes cancellations. Revenue measures delivered order value in cents using demo cards. No funds are collected. The top five foods use delivered quantities. Charts group delivered orders by placement date in Africa/Johannesburg, including the current day and week. Each point contains start and totalCents. Empty periods show zero. The daily chart spans seven days and the weekly chart spans eight weeks beginning on Mondays.

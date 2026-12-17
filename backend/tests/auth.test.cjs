@@ -215,6 +215,47 @@ test("registration, login, profiles and menu permissions", async () => {
     assert.equal(receipt.items[0].unitCents, 9600);
     assert.equal(receipt.items[0].choices.length, 2);
     assert.deepEqual(await request("GET", "/orders", 200, undefined, second.token), [receipt]);
+
+    await client.query(readFileSync("database/admin.sql", "utf8")
+      .replaceAll("CREATE TABLE IF NOT EXISTS", "CREATE TEMP TABLE IF NOT EXISTS"));
+    const getAdmin = path => request("GET", "/admin/" + path, 200, undefined, token);
+    await request("GET", "/admin/dashboard", 401);
+    await request("GET", "/admin/dashboard", 403, undefined, second.token);
+    assert.equal(await getAdmin("restaurant"), null);
+    const profile = { name: "Kitchen", address: "Main Road", phone: "0123456789", openingHours: "9-5" };
+    const save = (body, code = 200) => request("PUT", "/admin/restaurant", code, body, token);
+    await save({ ...profile, name: " " }, 400);
+    assert.deepEqual(await save(profile), profile);
+    await save({ ...profile, name: " New Kitchen " });
+    assert.equal((await getAdmin("restaurant")).name, "New Kitchen");
+    assert.equal((await getAdmin("orders"))[0].id, order.id);
+    assert.deepEqual(await getAdmin("orders?before=" + order.id), []);
+    assert.deepEqual(await getAdmin("orders/" + order.id), receipt);
+    const statusPath = "/admin/orders/" + order.id + "/status";
+    const change = (status, code = 200) => request("PATCH", statusPath, code, { status }, token);
+    await request("PATCH", statusPath, 403, { status: "preparing" }, second.token);
+    await change("unknown", 400);
+    await change("delivered", 409);
+    const initial = await getAdmin("dashboard");
+    assert.equal(initial.revenueCents, 0);
+    assert.deepEqual(initial.popularItems, []);
+    for (const status of ["preparing", "ready", "delivered"]) {
+      assert.equal((await change(status)).status, status);
+    }
+    await change("cancelled", 409);
+    const extra = await client.query("INSERT INTO orders (user_id,address,test_card,total_cents) SELECT user_id,address,test_card,total_cents FROM orders RETURNING id");
+    await request("PATCH", "/admin/orders/" + extra.rows[0].id + "/status", 200, { status: "cancelled" }, token);
+    const stats = await getAdmin("dashboard");
+    assert.equal(stats.customers, 1);
+    assert.equal(stats.orders, 2);
+    assert.equal(stats.revenueCents, 21700);
+    assert.equal(stats.popularItems[0].quantity, 2);
+    assert.equal(stats.daily.length, 7);
+    assert.equal(stats.weekly.length, 8);
+    for (const series of [stats.daily, stats.weekly]) {
+      assert.equal(series.at(-1).totalCents, 21700);
+      assert.ok(series.slice(0, -1).every(point => point.totalCents === 0));
+    }
   } finally {
     server?.close();
     pool.query = query;
