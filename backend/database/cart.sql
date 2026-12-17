@@ -1,0 +1,15 @@
+CREATE TABLE IF NOT EXISTS carts (
+  id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  user_id INTEGER UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+  guest_hash TEXT UNIQUE,
+  CHECK (num_nonnulls(user_id, guest_hash) = 1)
+);
+
+CREATE TABLE IF NOT EXISTS cart_items (
+  id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  cart_id INTEGER NOT NULL REFERENCES carts(id) ON DELETE CASCADE,
+  menu_item_id INTEGER NOT NULL REFERENCES menu_items(id) ON DELETE CASCADE,
+  quantity INTEGER NOT NULL CHECK (quantity BETWEEN 1 AND 99),
+  option_ids INTEGER[] NOT NULL DEFAULT '{}'
+);
+CREATE INDEX IF NOT EXISTS cart_items_cart_idx ON cart_items(cart_id);
