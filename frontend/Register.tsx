@@ -149,4 +149,12 @@ export default function Register({ navigation, session, setSession }: Props) {
   );
 }
 
-const s = StyleSheet.create({ field: {}, inputRow: {}, input: {}, primary: {}, buttonText: {} });
+const s = StyleSheet.create({
+  field: { gap: 6 },
+  inputRow: { flexDirection: "row", alignItems: "center", paddingHorizontal: 14, backgroundColor: "#FFF9ED",
+    borderWidth: 1, borderColor: "#1D2436", borderRadius: 7 },
+  input: { flex: 1, minHeight: 44, fontSize: 13 },
+  primary: { alignSelf: "flex-start", backgroundColor: "#B63C2B", minHeight: 48, justifyContent: "center",
+    borderRadius: 6, borderWidth: 1.5, borderColor: "#1D2436", paddingHorizontal: 18 },
+  buttonText: { fontFamily: "KarlaBold", fontSize: 14, color: "#FFF9ED" },
+});
