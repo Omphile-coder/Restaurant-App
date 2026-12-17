@@ -1,3 +1,4 @@
+import { preview } from "../controllers/orderController";
 import { Router, json } from "express";
 import { rateLimit } from "express-rate-limit";
 import { requireUser } from "../middleware/auth";
@@ -10,7 +11,7 @@ router.use((_req, res, next) => {
 });
 router.post("/guest", rateLimit({ windowMs: 900000, limit: 30 }), cart.startGuest);
 router.post("/claim", requireUser, cart.identify, cart.claim);
-router.post("/checkout", requireUser, cart.identify, cart.view);
+router.post("/checkout", requireUser, json(), preview);
 router.use((req, res, next) => {
   if (req.get("Authorization") !== undefined) return requireUser(req, res, next);
   next();
