@@ -1,3 +1,6 @@
+import { NavigationContainer } from "@react-navigation/native";
+import { createNativeStackNavigator, type NativeStackScreenProps } from "@react-navigation/native-stack";
+import FoodDetails from "./FoodDetails";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, SectionList, StyleSheet, Text, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
@@ -8,7 +11,22 @@ export type Routes = {
   FoodDetails: { id: number };
 };
 
+const Stack = createNativeStackNavigator<Routes>();
+
 export default function App() {
+  return (
+    <SafeAreaProvider>
+      <NavigationContainer>
+        <Stack.Navigator initialRouteName="Menu">
+          <Stack.Screen name="Menu" component={MenuScreen} options={{ headerShown: false }} />
+          <Stack.Screen name="FoodDetails" component={FoodDetails} options={{ title: "Food details" }} />
+        </Stack.Navigator>
+      </NavigationContainer>
+    </SafeAreaProvider>
+  );
+}
+
+function MenuScreen({ navigation }: NativeStackScreenProps<Routes, "Menu">) {
   const [foods, setFoods] = useState<Food[]>([]);
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
   const [attempt, setAttempt] = useState(0);
@@ -27,36 +45,34 @@ export default function App() {
   }, [attempt]);
 
   return (
-    <SafeAreaProvider>
-      <SafeAreaView style={styles.page}>
-        <Text style={styles.kicker}>TODAY'S MENU</Text>
-        <Text style={styles.title}>What's cooking?</Text>
-        {state === "loading" && <ActivityIndicator color="#166246" /> }
-        {state === "error" && (
-          <View>
-            <Text>We couldn't load the menu. Check your connection.</Text>
-            <Pressable accessibilityRole="button" onPress={() => setAttempt(n => n + 1)}>
-              <Text style={styles.retry}>Try again</Text>
-            </Pressable>
-          </View>
-        )}
-        {state === "ready" && (
-          <SectionList
-            sections={groupMenu(foods)}
-            keyExtractor={item => String(item.id)}
-            ListEmptyComponent={<Text>No dishes available today.</Text>}
-            renderSectionHeader={({ section }) => <Text style={styles.category}>{section.title}</Text>}
-            renderItem={({ item }) => (
-              <View style={styles.card}>
-                <Text style={styles.name}>{item.name}</Text>
-                <Text style={styles.detail}>{item.description}</Text>
-                <Text style={styles.price}>R{item.price.toFixed(2)}</Text>
-              </View>
-            )}
-          />
-        )}
-      </SafeAreaView>
-    </SafeAreaProvider>
+    <SafeAreaView style={styles.page}>
+      <Text style={styles.kicker}>TODAY'S MENU</Text>
+      <Text style={styles.title}>What's cooking?</Text>
+      {state === "loading" && <ActivityIndicator color="#166246" /> }
+      {state === "error" && (
+        <View>
+          <Text>We couldn't load the menu. Check your connection.</Text>
+          <Pressable accessibilityRole="button" onPress={() => setAttempt(n => n + 1)}>
+            <Text style={styles.retry}>Try again</Text>
+          </Pressable>
+        </View>
+      )}
+      {state === "ready" && (
+        <SectionList
+          sections={groupMenu(foods)}
+          keyExtractor={item => String(item.id)}
+          ListEmptyComponent={<Text>No dishes available today.</Text>}
+          renderSectionHeader={({ section }) => <Text style={styles.category}>{section.title}</Text>}
+          renderItem={({ item }) => (
+            <View style={styles.card}>
+              <Text style={styles.name}>{item.name}</Text>
+              <Text style={styles.detail}>{item.description}</Text>
+              <Text style={styles.price}>R{item.price.toFixed(2)}</Text>
+            </View>
+          )}
+        />
+      )}
+    </SafeAreaView>
   );
 }
 
