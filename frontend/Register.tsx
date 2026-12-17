@@ -3,7 +3,7 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text
 import { SafeAreaView } from "react-native-safe-area-context";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { Routes } from "./App";
-import { cards, emptyForm, validate, type Form, type Session } from "./account";
+import { cards, emptyForm, submitAccount, validate, type Form, type Session } from "./account";
 import { BottomTabs } from "./Discover";
 import { styles } from "./theme";
 
@@ -35,6 +35,32 @@ export default function Register({ navigation, session, setSession }: Props) {
     setForm({ ...emptyForm, email: form.email.trim() });
     setVisible(false);
     setMessage(notice);
+  }
+
+  async function submit() {
+    const problem = validate(form, registering);
+    if (problem) return;
+    const controller = new AbortController();
+    request.current = controller;
+    setMessage("");
+    const timeout = setTimeout(() => controller.abort(), 20000);
+    try {
+      const result = await submitAccount(form, registering, controller.signal);
+      if (result) {
+        setForm(emptyForm);
+        setVisible(false);
+        setSession(result);
+      } else {
+        switchMode(true, "Account created.");
+      }
+    } catch (error) {
+      if (controller.signal.aborted) setMessage("Request timed out. Check your connection and try signing in.");
+      else if (error instanceof TypeError) setMessage("Cannot reach the server. Check your connection.");
+      else setMessage(error instanceof Error ? error.message : "Please try again.");
+    } finally {
+      clearTimeout(timeout);
+      request.current = null;
+    }
   }
 
   const title = session ? "My account" : registering ? "Create account" : "Sign in";
@@ -101,6 +127,10 @@ export default function Register({ navigation, session, setSession }: Props) {
                   <Text style={styles.detail}>Demo cards only. No real payment details are needed.</Text>
                 </View>
               )}
+              {!!message && <Text accessibilityRole="alert" style={styles.body}>{message}</Text>}
+              <Pressable accessibilityRole="button" disabled={busy} onPress={submit} style={s.primary}>
+                <Text style={s.buttonText}>{busy ? "Please wait..." : title}</Text>
+              </Pressable>
             </>
           )}
         </ScrollView>
@@ -113,12 +143,4 @@ export default function Register({ navigation, session, setSession }: Props) {
   );
 }
 
-const s = StyleSheet.create({
-  field: { gap: 6 },
-  inputRow: { flexDirection: "row", alignItems: "center", paddingHorizontal: 14, backgroundColor: "#FFF9ED",
-    borderWidth: 1, borderColor: "#1D2436", borderRadius: 7 },
-  input: { flex: 1, minHeight: 44, fontSize: 13 },
-  primary: { alignSelf: "flex-start", backgroundColor: "#B63C2B", minHeight: 48, justifyContent: "center",
-    borderRadius: 6, borderWidth: 1.5, borderColor: "#1D2436", paddingHorizontal: 18 },
-  buttonText: { fontFamily: "KarlaBold", fontSize: 14, color: "#FFF9ED" },
-});
+const s = StyleSheet.create({ field: {}, inputRow: {}, input: {}, primary: {}, buttonText: {} });

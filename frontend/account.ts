@@ -21,3 +21,16 @@ export function validate(form: Form, registering: boolean) {
   if (!form.address.trim()) return "Enter your delivery address.";
   return "";
 }
+
+export async function submitAccount(form: Form, registering: boolean, signal: AbortSignal): Promise<Session | null> {
+  const email = form.email.trim().toLowerCase();
+  const body = registering ? { ...form, email } : { email, password: form.password };
+  const path = "/auth/register";
+  const response = await fetch(api + path, {
+    method: "POST", signal,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (response.status !== 201) throw new Error("Registration failed.");
+  return null;
+}
