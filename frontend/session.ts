@@ -23,3 +23,22 @@ export async function verify(ticket: Ticket, signal: AbortSignal): Promise<Sessi
   if (expiresAt <= Date.now()) return null;
   return { email: profile.email, token, expiresAt };
 }
+
+export async function restore(vault: Vault, signal: AbortSignal) {
+  const raw = await vault.read();
+  if (raw === null) return null;
+  let ticket: Ticket | null;
+  try {
+    ticket = JSON.parse(raw);
+  } catch {
+    ticket = null;
+  }
+  const session = ticket && await verify(ticket, signal);
+  if (!session && !signal.aborted) await vault.clear();
+  return session || null;
+}
+
+export async function remember(vault: Vault, ticket: Ticket) {
+  const { token, expiresAt } = ticket;
+  await vault.write(JSON.stringify({ token, expiresAt }));
+}
