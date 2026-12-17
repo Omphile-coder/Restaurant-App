@@ -19,3 +19,13 @@ export async function getMenu(signal: AbortSignal): Promise<Food[]> {
   if (!Array.isArray(foods)) throw new Error("Invalid menu");
   return foods;
 }
+
+export function groupMenu(foods: Food[]) {
+  const groups = new Map<string, Food[]>();
+  for (const food of foods) {
+    const items = groups.get(food.category) ?? [];
+    items.push(food);
+    groups.set(food.category, items);
+  }
+  return Array.from(groups, ([title, data]) => ({ title, data }));
+}
