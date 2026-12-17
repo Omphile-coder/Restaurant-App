@@ -1,3 +1,4 @@
+import { Discover } from "./Discover";
 import FoodImage from "./FoodImage";
 import { styles } from "./theme";
 import { useFonts } from "expo-font";
@@ -26,17 +27,22 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <NavigationContainer>
-        <Stack.Navigator initialRouteName="Discover">
-          <Stack.Screen name="Discover" component={MenuScreen} options={{ headerShown: false }} />
-          <Stack.Screen name="Menu" component={MenuScreen} options={{ headerShown: false }} />
-          <Stack.Screen name="FoodDetails" component={FoodDetails} options={{ headerShown: false }} />
+        <Stack.Navigator initialRouteName="Discover" screenOptions={{ headerShown: false }}>
+          <Stack.Screen name="Discover" component={BrowseScreen} />
+          <Stack.Screen name="Menu" component={BrowseScreen} />
+          <Stack.Screen name="FoodDetails" component={FoodDetails} />
         </Stack.Navigator>
       </NavigationContainer>
     </SafeAreaProvider>
   );
 }
 
-function MenuScreen({ navigation }: NativeStackScreenProps<Routes, "Menu">) {
+export function BrowseScreen({ route, navigation }: NativeStackScreenProps<Routes, "Discover" | "Menu">) {
+  const discovering = route.name === "Discover";
+  function selectTab(tab: "Discover" | "Menu") {
+    if (tab === "Menu") navigation.navigate("Menu");
+    else navigation.popTo("Discover");
+  }
   const [foods, setFoods] = useState<Food[]>([]);
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
   const [attempt, setAttempt] = useState(0);
@@ -44,6 +50,22 @@ function MenuScreen({ navigation }: NativeStackScreenProps<Routes, "Menu">) {
   const [category, setCategory] = useState<string | null>(null);
   const categories = [null, ...new Set(foods.map(food => food.category))];
   const visible = foods.filter(food => category === null || food.category === category);
+
+
+
+  const filters = (
+    <View style={styles.filters}>
+      {categories.map(value => {
+        const active = category === value;
+        return (
+          <Pressable key={JSON.stringify(value)} accessibilityRole="button" accessibilityState={{ selected: active }}
+            onPress={() => setCategory(value)} style={[styles.chip, active && styles.selected]}>
+            <Text style={[styles.chipText, active && styles.activeText]}>{value ?? "All"}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
 
   useEffect(() => {
     const request = new AbortController();
@@ -65,23 +87,17 @@ function MenuScreen({ navigation }: NativeStackScreenProps<Routes, "Menu">) {
         data={visible}
         keyExtractor={item => String(item.id)}
         ListHeaderComponent={
-          <View style={styles.intro}>
-            <Text style={styles.brand}>Loaf &amp; Purr</Text>
-            <Text style={styles.kicker}>Hand-written daily</Text>
-            <Text style={styles.title}>The menu</Text>
-            <Text style={styles.body}>Browse freely. Sign in when you're ready to place an order.</Text>
-            <View style={styles.filters}>
-              {categories.map(value => {
-                const active = category === value;
-                return (
-                  <Pressable key={JSON.stringify(value)} accessibilityRole="button" accessibilityState={{ selected: active }}
-                    onPress={() => setCategory(value)} style={[styles.chip, active && styles.selected]}>
-                    <Text style={[styles.chipText, active && styles.activeText]}>{value ?? "All"}</Text>
-                  </Pressable>
-                );
-              })}
+          discovering ? (
+            <Discover openMenu={() => selectTab("Menu")}>{null}</Discover>
+          ) : (
+            <View style={styles.intro}>
+              <Text style={styles.brand}>Loaf &amp; Purr</Text>
+              <Text style={styles.kicker}>Hand-written daily</Text>
+              <Text style={styles.title}>The menu</Text>
+              <Text style={styles.body}>Browse freely. Sign in when you're ready to place an order.</Text>
+              {filters}
             </View>
-          </View>
+          )
         }
         ListEmptyComponent={state === "loading" ? <ActivityIndicator color="#2348BF" /> :
           state === "error" ? (
@@ -102,6 +118,7 @@ function MenuScreen({ navigation }: NativeStackScreenProps<Routes, "Menu">) {
           </Pressable>
         )}
       />
+
     </SafeAreaView>
   );
 }

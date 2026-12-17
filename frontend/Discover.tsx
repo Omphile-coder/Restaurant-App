@@ -1,0 +1,27 @@
+import type { ReactNode } from "react";
+import { Pressable, Text, View } from "react-native";
+
+import { styles } from "./theme";
+
+type DiscoverProps = {
+  openMenu: () => void;
+  children: ReactNode;
+};
+
+export function Discover({ openMenu, children }: DiscoverProps) {
+  return (
+    <View style={styles.discover}>
+      <View style={styles.copy}>
+        <Text style={styles.kicker}>Order online &#183; Pickup or delivery</Text>
+        <Text accessibilityRole="header" style={styles.headline}>Good food, better company.</Text>
+        <Text style={styles.body}>Fresh bakes, savoury bites and drinks from our little cat caf&#233;.</Text>
+      </View>
+
+      <View style={styles.categoryBrowse}>
+        <Text style={styles.sectionTitle}>What sounds good?</Text>
+        {children}
+      </View>
+      <Text accessibilityRole="header" style={styles.sectionTitle}>Made with love</Text>
+    </View>
+  );
+}
