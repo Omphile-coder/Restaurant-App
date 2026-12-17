@@ -61,7 +61,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function signOut() {
+    if (pending.current) return;
+    pending.current = true;
     setSession(null);
+    setStatus("checking");
+    try {
+      await vault.clear();
+      setStatus("ready");
+    } catch {
+      setStatus("clearFailed");
+    } finally {
+      pending.current = false;
+    }
   }
 
   useEffect(() => {
