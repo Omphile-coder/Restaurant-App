@@ -44,3 +44,20 @@ export async function changeStatus(id: number, status: string) {
   const found = await pool.query("SELECT 1 FROM orders WHERE id = $1", [id]);
   return found.rowCount ? "conflict" : null;
 }
+
+export async function dashboard() {
+  const result = await pool.query(`
+    WITH sales AS (
+      SELECT id, total_cents, created_at AT TIME ZONE 'Africa/Johannesburg' AS local_time
+      FROM orders WHERE status = 'delivered'
+    ), popular AS (
+      SELECT menu_item_id AS "itemId", (array_agg(name ORDER BY i.id DESC))[1] AS name, sum(quantity) AS quantity
+      FROM order_items i JOIN sales s ON s.id = i.order_id
+      GROUP BY menu_item_id ORDER BY quantity DESC, menu_item_id LIMIT 5
+    )
+    SELECT (SELECT count(*)::int FROM users WHERE role = 'customer') AS customers,
+           (SELECT count(*)::int FROM orders) AS orders,
+           (SELECT COALESCE(sum(total_cents),0)::float8 FROM sales) AS "revenueCents",
+           COALESCE((SELECT json_agg(p ORDER BY quantity DESC, "itemId") FROM popular p),'[]') AS "popularItems"`);
+  return result.rows[0];
+}
