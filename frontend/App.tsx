@@ -13,6 +13,7 @@ import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { getMenu, type Food } from "./menu";
 
 export type Routes = {
+  Discover: undefined;
   Menu: undefined;
   FoodDetails: { id: number };
 };
@@ -25,7 +26,8 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <NavigationContainer>
-        <Stack.Navigator initialRouteName="Menu">
+        <Stack.Navigator initialRouteName="Discover">
+          <Stack.Screen name="Discover" component={MenuScreen} options={{ headerShown: false }} />
           <Stack.Screen name="Menu" component={MenuScreen} options={{ headerShown: false }} />
           <Stack.Screen name="FoodDetails" component={FoodDetails} options={{ headerShown: false }} />
         </Stack.Navigator>
