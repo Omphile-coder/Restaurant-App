@@ -1,0 +1,84 @@
+import { useEffect, useRef, useState } from "react";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import type { NativeStackScreenProps } from "@react-navigation/native-stack";
+import type { Routes } from "./App";
+import { cards, emptyForm, validate, type Form, type Session } from "./account";
+import { BottomTabs } from "./Discover";
+import { styles } from "./theme";
+
+type Props = NativeStackScreenProps<Routes, "Register"> & {
+  session: Session | null;
+  setSession: (value: Session | null) => void;
+};
+
+const fields = [
+  ["name", "First name", "Your first name"],
+  ["surname", "Surname", "Your surname"],
+  ["email", "Email", "you@example.com"],
+  ["password", "Password", "At least 15 characters"],
+  ["contactNumber", "Contact number", "Phone number"],
+  ["address", "Delivery address", "Street, suburb, city"],
+] as const;
+
+export default function Register({ navigation, session, setSession }: Props) {
+  const [form, setForm] = useState<Form>(emptyForm);
+  const [registering, setRegistering] = useState(true);
+  const [visible, setVisible] = useState(false);
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  const request = useRef<AbortController | null>(null);
+  useEffect(() => () => request.current?.abort(), []);
+
+  function switchMode(create: boolean, notice = "") {
+    setRegistering(create);
+    setForm({ ...emptyForm, email: form.email.trim() });
+    setVisible(false);
+    setMessage(notice);
+  }
+
+  const title = session ? "My account" : registering ? "Create account" : "Sign in";
+  return (
+    <SafeAreaView style={styles.page}>
+      <KeyboardAvoidingView style={styles.page} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <View style={styles.header}>
+            <Text style={styles.brand}>Loaf &amp; Purr</Text>
+            <Text style={styles.kicker}>{title}</Text>
+          </View>
+          {session ? (
+            <View style={styles.copy}>
+              <Text style={styles.title}>My account</Text>
+              <Text style={styles.body}>{session.email}</Text>
+              <Pressable accessibilityRole="button" onPress={() => setSession(null)}>
+                <Text style={styles.retry}>Sign out</Text>
+              </Pressable>
+            </View>
+          ) : (
+            <>
+              <View style={styles.copy}>
+                <Text style={styles.kicker}>{registering ? "Join the table" : "Your account"}</Text>
+                <Text accessibilityRole="header" style={styles.headline}>{registering ? "Make yourself at home" : "Welcome back"}</Text>
+                <Text style={styles.body}>{registering ? "Create an account to check out and keep track of your orders." : "Sign in to save your details and place your order."}</Text>
+              </View>
+            </>
+          )}
+        </ScrollView>
+      </KeyboardAvoidingView>
+      <BottomTabs current="Profile" select={tab => {
+        if (tab === "Discover") navigation.popTo("Discover");
+        if (tab === "Menu") navigation.popTo("Menu");
+      }} />
+    </SafeAreaView>
+  );
+}
+
+const s = StyleSheet.create({
+  field: { gap: 6 },
+  inputRow: { flexDirection: "row", alignItems: "center", paddingHorizontal: 14, backgroundColor: "#FFF9ED",
+    borderWidth: 1, borderColor: "#1D2436", borderRadius: 7 },
+  input: { flex: 1, minHeight: 44, fontSize: 13 },
+  primary: { alignSelf: "flex-start", backgroundColor: "#B63C2B", minHeight: 48, justifyContent: "center",
+    borderRadius: 6, borderWidth: 1.5, borderColor: "#1D2436", paddingHorizontal: 18 },
+  buttonText: { fontFamily: "KarlaBold", fontSize: 14, color: "#FFF9ED" },
+});
