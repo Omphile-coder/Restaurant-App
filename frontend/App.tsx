@@ -3,6 +3,11 @@ import { ActivityIndicator, Pressable, SectionList, StyleSheet, Text, View } fro
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { getMenu, groupMenu, type Food } from "./menu";
 
+export type Routes = {
+  Menu: undefined;
+  FoodDetails: { id: number };
+};
+
 export default function App() {
   const [foods, setFoods] = useState<Food[]>([]);
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
