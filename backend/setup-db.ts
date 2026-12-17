@@ -5,8 +5,8 @@ async function setupDatabase() {
   try {
     const sql = readFileSync("database/setup.sql", "utf8");
     // Send the whole file as one transaction.
-    await pool.query(sql);
-    console.log("Menu tables and sample data are ready.");
+    await pool.query(sql + "\n" + readFileSync("database/users.sql", "utf8"));
+    console.log("Menu tables, sample data and users table are ready.");
   } catch (error) {
     console.error(error instanceof Error ? error.message : "Setup failed");
     process.exitCode = 1;
