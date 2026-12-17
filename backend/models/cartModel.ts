@@ -19,3 +19,16 @@ export async function customerCart(userId: number): Promise<number> {
   );
   return result.rows[0].id;
 }
+
+export async function list(cartId: number) {
+  const result = await pool.query<Line>("SELECT * FROM cart_items WHERE cart_id = $1 ORDER BY id", [cartId]);
+  return result.rows;
+}
+
+export async function add(cartId: number, itemId: number, quantity: number, options: number[]) {
+  const result = await pool.query<Line>(
+    "INSERT INTO cart_items (cart_id, menu_item_id, quantity, option_ids) VALUES ($1, $2, $3, $4) RETURNING *",
+    [cartId, itemId, quantity, options]
+  );
+  return result.rows[0];
+}
