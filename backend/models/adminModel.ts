@@ -25,3 +25,9 @@ export async function orders(before: number | null) {
   );
   return result.rows;
 }
+
+export async function receipt(id: number) {
+  const owner = await pool.query("SELECT user_id FROM orders WHERE id = $1", [id]);
+  if (!owner.rowCount) return null;
+  return (await history(owner.rows[0].user_id, id))[0];
+}

@@ -21,3 +21,11 @@ export const orders: RequestHandler = async (req, res) => {
   if (raw !== undefined && !before) return res.status(400).json({ error: "Invalid bookmark." });
   res.json(await admin.orders(before));
 };
+
+export const receipt: RequestHandler = async (req, res) => {
+  const id = parseId(String(req.params.id));
+  if (!id) return res.status(400).json({ error: "Invalid order ID." });
+  const order = await admin.receipt(id);
+  if (!order) return res.status(404).json({ error: "Order not found." });
+  res.json(order);
+};
