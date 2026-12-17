@@ -33,14 +33,14 @@ export function Discover({ openMenu, children }: DiscoverProps) {
 }
 
 const tabs = ["Discover", "Menu", "Cart", "Profile"] as const;
-type BrowseTab = "Discover" | "Menu";
+type BrowseTab = "Discover" | "Menu" | "Profile";
 
 export function BottomTabs({ current, select }: { current: BrowseTab; select: (tab: BrowseTab) => void }) {
   return (
     <View style={styles.tabs}>
       {tabs.map(tab => {
         const selected = tab === current;
-        const disabled = tab === "Cart" || tab === "Profile";
+        const disabled = tab === "Cart";
         return (
           <Pressable key={tab} accessibilityRole="tab" accessibilityState={{ selected, disabled }}
             disabled={disabled} style={styles.tabTarget}

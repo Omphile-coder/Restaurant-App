@@ -1,3 +1,5 @@
+import Register from "./Register";
+import type { Session } from "./account";
 import { BottomTabs, Discover } from "./Discover";
 import FoodImage from "./FoodImage";
 import { styles } from "./theme";
@@ -14,6 +16,7 @@ import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { getMenu, type Food } from "./menu";
 
 export type Routes = {
+  Register: undefined;
   Discover: undefined;
   Menu: undefined;
   FoodDetails: { id: number; from: "Discover" | "Menu" };
@@ -30,6 +33,9 @@ export default function App() {
         <Stack.Navigator initialRouteName="Discover" screenOptions={{ headerShown: false }}>
           <Stack.Screen name="Discover" component={BrowseScreen} />
           <Stack.Screen name="Menu" component={BrowseScreen} />
+          <Stack.Screen name="Register">
+            {props => <Register {...props} session={null} setSession={() => {}} />}
+          </Stack.Screen>
           <Stack.Screen name="FoodDetails" component={FoodDetails} />
         </Stack.Navigator>
       </NavigationContainer>
@@ -39,7 +45,8 @@ export default function App() {
 
 export function BrowseScreen({ route, navigation }: NativeStackScreenProps<Routes, "Discover" | "Menu">) {
   const discovering = route.name === "Discover";
-  function selectTab(tab: "Discover" | "Menu") {
+  function selectTab(tab: "Discover" | "Menu" | "Profile") {
+    if (tab === "Profile") return navigation.navigate("Register");
     if (tab === "Menu") navigation.navigate("Menu");
     else navigation.popTo("Discover");
   }
