@@ -11,6 +11,12 @@ type DiscoverProps = {
 export function Discover({ openMenu, children }: DiscoverProps) {
   return (
     <View style={styles.discover}>
+      <View style={styles.header}>
+        <Text style={styles.brand}>Loaf &amp; Purr</Text>
+        <Pressable accessibilityRole="button" hitSlop={10} onPress={openMenu}>
+          <Text style={styles.action}>Order online</Text>
+        </Pressable>
+      </View>
       <View style={styles.copy}>
         <Text style={styles.kicker}>Order online &#183; Pickup or delivery</Text>
         <Text accessibilityRole="header" style={styles.headline}>Good food, better company.</Text>
