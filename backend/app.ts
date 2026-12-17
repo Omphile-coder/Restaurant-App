@@ -1,3 +1,4 @@
+import cartRoutes from "./routes/cartRoutes";
 import express from "express";
 import menuRoutes from "./routes/menuRoutes";
 import authRoutes from "./routes/authRoutes";
@@ -6,6 +7,7 @@ import type { ErrorRequestHandler } from "express";
 export const app = express();
 app.use("/auth", authRoutes);
 app.use("/menu", menuRoutes);
+app.use("/cart", cartRoutes);
 
 const handleError: ErrorRequestHandler = (error, _req, res, next) => {
   if (res.headersSent) return next(error);
