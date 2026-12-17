@@ -19,3 +19,15 @@ export const place: RequestHandler = async (req, res) => {
   const order = await orders.checkout(user.id, details, key);
   res.status(201).json(order);
 };
+
+export const list: RequestHandler = async (_req, res) => {
+  res.json(await orders.history(res.locals.user.id));
+};
+
+export const get: RequestHandler = async (req, res) => {
+  const id = parseId(String(req.params.id));
+  if (!id) return res.status(400).json({ error: "Invalid order ID." });
+  const [order] = await orders.history(res.locals.user.id, id);
+  if (!order) return res.status(404).json({ error: "Order not found." });
+  res.json(order);
+};

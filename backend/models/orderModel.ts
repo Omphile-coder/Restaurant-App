@@ -69,3 +69,19 @@ export async function checkout(userId: number, details: Delivery, key?: string) 
     db.release();
   }
 }
+
+export async function history(userId: number, id?: number) {
+  const result = await pool.query(
+    `SELECT o.id, o.status, o.created_at AS "createdAt", o.address, o.test_card AS "testCard",
+            o.total_cents::float8 AS "totalCents",
+            json_agg(json_build_object(
+              'itemId', i.menu_item_id, 'name', i.name, 'quantity', i.quantity,
+              'unitCents', i.unit_cents, 'totalCents', i.quantity * i.unit_cents,
+              'choices', i.choices) ORDER BY i.id) AS items
+     FROM orders o JOIN order_items i ON i.order_id = o.id
+     WHERE o.user_id = $1 AND ($2::integer IS NULL OR o.id = $2)
+     GROUP BY o.id ORDER BY o.id DESC`,
+    [userId, id ?? null]
+  );
+  return result.rows;
+}
