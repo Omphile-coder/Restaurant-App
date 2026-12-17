@@ -39,3 +39,9 @@ Run npm test from backend after database setup. The tests use temporary tables i
 - GET /auth/me requires the Authorization header with Bearer followed by a space and the token.
 - PATCH /auth/me uses the same bearer token. Send one or more of name, surname, email, contactNumber, address and testCard. Omitted fields stay unchanged. Use the updated email at the next login.
 - GET /menu and GET /menu/:id remain public. Creating, editing and deleting items require an authenticated admin. Registration always creates customers. A trusted database operator must grant admin access separately.
+
+## Food customisation
+
+Run npm run db:setup in backend to load the sample menu and options. GET /menu/:id/options returns the base price in cents and the available groups. Use the option IDs returned by this request. They can vary between databases.
+
+POST /menu/:id/quote accepts a JSON object with quantity (1 to 99) and optionIds (an array of distinct integers). For an item without options, send an empty array. Both endpoints are public. Prices in this preview are in cents. Divide totalCents by 100 for rand. The preview does not save a cart or order.
