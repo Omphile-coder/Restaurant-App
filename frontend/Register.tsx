@@ -40,7 +40,7 @@ export default function Register({ navigation, session, setSession }: Props) {
   async function submit() {
     if (request.current) return;
     const problem = validate(form, registering);
-    if (problem) return;
+    if (problem) return setMessage(problem);
     const controller = new AbortController();
     request.current = controller;
     setBusy(true);

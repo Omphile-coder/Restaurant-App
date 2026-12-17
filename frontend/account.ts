@@ -31,6 +31,10 @@ export async function submitAccount(form: Form, registering: boolean, signal: Ab
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
+  if (response.status === 409) throw new Error("That email is registered. Sign in instead.");
+  if (response.status === 401) throw new Error("Incorrect email or password.");
+  if (response.status === 429) throw new Error("Too many attempts. Please try again later.");
+  if (response.status === 400) throw new Error("Check your details and try again.");
   if (response.status !== 201) throw new Error("Registration failed.");
   return null;
 }
