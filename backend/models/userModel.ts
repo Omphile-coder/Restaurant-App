@@ -1,3 +1,4 @@
+import type { ProfileChanges } from "../utils/profileValidation";
 import { pool } from "../config/db";
 
 type Registration = {
@@ -34,5 +35,22 @@ export async function findCredentials(email: string) {
 
 export async function findProfile(id: number) {
   const result = await pool.query(`SELECT ${profile} FROM users WHERE id = $1`, [id]);
+  return result.rows[0];
+}
+
+export async function updateProfile(id: number, changes: ProfileChanges) {
+  const result = await pool.query(
+    `UPDATE users
+     SET name = COALESCE($1, name),
+         surname = COALESCE($2, surname),
+         email = COALESCE($3, email),
+         contact_number = COALESCE($4, contact_number),
+         address = COALESCE($5, address),
+         test_card = COALESCE($6, test_card)
+     WHERE id = $7
+     RETURNING ${profile}`,
+    [changes.name, changes.surname, changes.email, changes.contactNumber,
+     changes.address, changes.testCard, id]
+  );
   return result.rows[0];
 }
