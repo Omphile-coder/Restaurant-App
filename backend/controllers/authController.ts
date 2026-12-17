@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import bcrypt from "bcryptjs";
-import { createUser } from "../models/userModel";
+import { createUser, findCredentials } from "../models/userModel";
+import { issueToken } from "../config/token";
 
 function text(value: unknown) {
   return typeof value === "string" ? value.trim() : "";
@@ -34,4 +35,18 @@ export async function register(req: Request, res: Response) {
   const user = await createUser({ email, passwordHash, name, surname, contactNumber, address, testCard });
   if (!user) return res.status(409).json({ error: "Email already registered." });
   res.status(201).json(user);
+}
+
+const dummyHash = bcrypt.hashSync("unused dummy credential", 12);
+
+export async function login(req: Request, res: Response) {
+  const email = text(req.body?.email).toLowerCase();
+  const password = req.body?.password;
+  if (!email || !validPassword(password)) {
+    return res.status(401).json({ error: "Invalid email or password." });
+  }
+  const user = await findCredentials(email);
+  const matches = await bcrypt.compare(password, user?.password_hash ?? dummyHash);
+  if (!user || !matches) return res.status(401).json({ error: "Invalid email or password." });
+  res.json({ token: issueToken(user.id), expiresIn: 900 });
 }
