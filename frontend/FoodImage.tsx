@@ -6,9 +6,30 @@ type Props = { food: Food; large?: boolean };
 
 export default function FoodImage({ food, large = false }: Props) {
   const uri = foodImageUrl(food.image);
-  if (!uri) return null;
-  return <Image source={{ uri }} accessibilityLabel={food.name} resizeMode="cover"
-    style={[styles.frame, large && styles.large]} />;
+  return <Photo key={uri} uri={uri} name={food.name} large={large} />;
+}
+
+function Photo({ uri, name, large }: { uri: string | null; name: string; large: boolean }) {
+  const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
+  return (
+    <View style={[styles.frame, large && styles.large]}>
+      {!uri || state === "failed" ? (
+        <Text style={styles.label}>Photo unavailable</Text>
+      ) : (
+        <>
+          {state === "loading" && <ActivityIndicator color="#2348BF" />}
+          <Image
+            source={{ uri }}
+            accessibilityLabel={name}
+            resizeMode="cover"
+            style={StyleSheet.absoluteFill}
+            onLoad={() => setState("ready")}
+            onError={() => setState("failed")}
+          />
+        </>
+      )}
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
