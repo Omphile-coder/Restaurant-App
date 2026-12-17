@@ -1,4 +1,5 @@
-import { Platform } from "react-native";
+import { api } from "./api";
+
 
 export type Food = {
   id: number;
@@ -8,9 +9,6 @@ export type Food = {
   price: number;
   image: string;
 };
-
-const host = Platform.OS === "android" ? "10.0.2.2" : "127.0.0.1";
-const api = process.env.EXPO_PUBLIC_API_URL ?? "http://" + host + ":3000";
 
 export async function getMenu(signal: AbortSignal): Promise<Food[]> {
   const response = await fetch(api + "/menu", { signal });
