@@ -1,5 +1,5 @@
+import { AuthProvider } from "./AuthContext";
 import Register from "./Register";
-import type { Session } from "./account";
 import { BottomTabs, Discover } from "./Discover";
 import FoodImage from "./FoodImage";
 import { styles } from "./theme";
@@ -25,26 +25,20 @@ export type Routes = {
 const Stack = createNativeStackNavigator<Routes>();
 
 export default function App() {
-  const [session, setSession] = useState<Session | null>(null);
-  useEffect(() => {
-    if (!session) return;
-    const timer = setTimeout(() => setSession(null), Math.max(0, session.expiresAt - Date.now()));
-    return () => clearTimeout(timer);
-  }, [session]);
   const [loaded, error] = useFonts({ Cormorant: CormorantGaramond_600SemiBold, Karla: Karla_400Regular, KarlaBold: Karla_700Bold });
   if (!loaded && !error) return <ActivityIndicator color="#2348BF" />;
   return (
     <SafeAreaProvider>
-      <NavigationContainer>
-        <Stack.Navigator initialRouteName="Discover" screenOptions={{ headerShown: false }}>
-          <Stack.Screen name="Discover" component={BrowseScreen} />
-          <Stack.Screen name="Menu" component={BrowseScreen} />
-          <Stack.Screen name="Register">
-            {props => <Register {...props} session={session} setSession={setSession} />}
-          </Stack.Screen>
-          <Stack.Screen name="FoodDetails" component={FoodDetails} />
-        </Stack.Navigator>
-      </NavigationContainer>
+      <AuthProvider>
+        <NavigationContainer>
+          <Stack.Navigator initialRouteName="Discover" screenOptions={{ headerShown: false }}>
+            <Stack.Screen name="Discover" component={BrowseScreen} />
+            <Stack.Screen name="Menu" component={BrowseScreen} />
+            <Stack.Screen name="Register" component={Register} />
+            <Stack.Screen name="FoodDetails" component={FoodDetails} />
+          </Stack.Navigator>
+        </NavigationContainer>
+      </AuthProvider>
     </SafeAreaProvider>
   );
 }
