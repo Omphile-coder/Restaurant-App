@@ -34,7 +34,13 @@ export async function receipt(id: number) {
 
 export async function changeStatus(id: number, status: string) {
   const result = await pool.query(
-    `UPDATE orders SET status = $2 WHERE id = $1 RETURNING id, status`, [id, status]
+    `UPDATE orders SET status = $2 WHERE id = $1 AND (
+       (status = 'placed' AND $2 IN ('preparing','cancelled')) OR
+       (status = 'preparing' AND $2 IN ('ready','cancelled')) OR
+       (status = 'ready' AND $2 = 'delivered')
+     ) RETURNING id, status`, [id, status]
   );
-  return result.rows[0];
+  if (result.rowCount) return result.rows[0];
+  const found = await pool.query("SELECT 1 FROM orders WHERE id = $1", [id]);
+  return found.rowCount ? "conflict" : null;
 }
