@@ -41,3 +41,12 @@ export async function edit(cartId: number, line: Line, quantity: number, options
   );
   return result.rows[0];
 }
+
+export async function remove(cartId: number, lineId: number) {
+  const result = await pool.query("DELETE FROM cart_items WHERE cart_id = $1 AND id = $2", [cartId, lineId]);
+  return result.rowCount === 1;
+}
+
+export async function clear(cartId: number) {
+  await pool.query("DELETE FROM cart_items WHERE cart_id = $1", [cartId]);
+}

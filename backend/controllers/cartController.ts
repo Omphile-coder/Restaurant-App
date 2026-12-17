@@ -80,3 +80,16 @@ export const save: RequestHandler = async (req, res) => {
   if (!line) return res.status(409).json({ error: "Cart changed. Refresh and retry." });
   res.status(old ? 200 : 201).json({ lineId: line.id, ...result });
 };
+
+export const remove: RequestHandler = async (req, res) => {
+  const id = parseId(String(req.params.lineId));
+  if (!id) return res.status(400).json({ error: "Invalid line ID." });
+  const removed = await carts.remove(res.locals.cartId, id);
+  if (!removed) return res.status(404).json({ error: "Cart item not found." });
+  res.status(204).end();
+};
+
+export const clear: RequestHandler = async (_req, res) => {
+  await carts.clear(res.locals.cartId);
+  res.status(204).end();
+};
