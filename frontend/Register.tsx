@@ -75,6 +75,11 @@ export default function Register({ navigation, session, setSession }: Props) {
                         autoComplete={password ? (registering ? "new-password" : "current-password") : key === "email" ? "email" : "off"}
                         keyboardType={key === "email" ? "email-address" : key === "contactNumber" ? "phone-pad" : "default"}
                         onChangeText={value => { setForm(old => ({ ...old, [key]: value })); setMessage(""); }} />
+                      {password && (
+                        <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setVisible(v => !v)}>
+                          <Text style={styles.action}>{visible ? "Hide" : "Show"}</Text>
+                        </Pressable>
+                      )}
                     </View>
                   </View>
                 );
