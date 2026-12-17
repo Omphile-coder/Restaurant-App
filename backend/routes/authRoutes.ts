@@ -1,6 +1,7 @@
 import { Router, json } from "express";
 import { rateLimit } from "express-rate-limit";
-import { register, login } from "../controllers/authController";
+import { register, login, me } from "../controllers/authController";
+import { requireUser } from "../middleware/auth";
 
 const router = Router();
 const attempts = rateLimit({ windowMs: 15 * 60 * 1000, limit: 20 });
@@ -10,4 +11,5 @@ router.use((_req, res, next) => {
 });
 router.post("/register", attempts, json(), register);
 router.post("/login", attempts, json(), login);
+router.get("/me", requireUser, me);
 export default router;

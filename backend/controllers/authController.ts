@@ -50,3 +50,7 @@ export async function login(req: Request, res: Response) {
   if (!user || !matches) return res.status(401).json({ error: "Invalid email or password." });
   res.json({ token: issueToken(user.id), expiresIn: 900 });
 }
+
+export function me(_req: Request, res: Response) {
+  res.json(res.locals.user);
+}
