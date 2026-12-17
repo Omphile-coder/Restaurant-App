@@ -1,6 +1,7 @@
+import { parseChanges } from "../utils/profileValidation";
 import type { Request, Response } from "express";
 import bcrypt from "bcryptjs";
-import { createUser, findCredentials } from "../models/userModel";
+import { createUser, findCredentials, updateProfile } from "../models/userModel";
 import { issueToken } from "../config/token";
 
 function text(value: unknown) {
@@ -53,4 +54,21 @@ export async function login(req: Request, res: Response) {
 
 export function me(_req: Request, res: Response) {
   res.json(res.locals.user);
+}
+
+export async function updateMe(req: Request, res: Response) {
+  const changes = parseChanges(req.body);
+  if (typeof changes === "string") return res.status(400).json({ error: changes });
+
+  const id = res.locals.user.id;
+  try {
+    const user = await updateProfile(id, changes);
+    if (!user) return res.status(404).json({ error: "Account unavailable." });
+    res.json(user);
+  } catch (error) {
+    if (error instanceof Error && "code" in error && error.code === "23505") {
+      return res.status(409).json({ error: "Email already registered." });
+    }
+    throw error;
+  }
 }
