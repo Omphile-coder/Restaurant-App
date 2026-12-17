@@ -39,6 +39,10 @@ function MenuScreen({ navigation }: NativeStackScreenProps<Routes, "Menu">) {
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
   const [attempt, setAttempt] = useState(0);
 
+  const [category, setCategory] = useState<string | null>(null);
+  const categories = [null, ...new Set(foods.map(food => food.category))];
+  const visible = foods.filter(food => category === null || food.category === category);
+
   useEffect(() => {
     const request = new AbortController();
     setState("loading");
@@ -56,7 +60,7 @@ function MenuScreen({ navigation }: NativeStackScreenProps<Routes, "Menu">) {
     <SafeAreaView style={styles.page}>
       <FlatList
         contentContainerStyle={styles.content}
-        data={foods}
+        data={visible}
         keyExtractor={item => String(item.id)}
         ListHeaderComponent={
           <View style={styles.intro}>
@@ -64,6 +68,17 @@ function MenuScreen({ navigation }: NativeStackScreenProps<Routes, "Menu">) {
             <Text style={styles.kicker}>Hand-written daily</Text>
             <Text style={styles.title}>The menu</Text>
             <Text style={styles.body}>Browse freely. Sign in when you're ready to place an order.</Text>
+            <View style={styles.filters}>
+              {categories.map(value => {
+                const active = category === value;
+                return (
+                  <Pressable key={JSON.stringify(value)} accessibilityRole="button" accessibilityState={{ selected: active }}
+                    onPress={() => setCategory(value)} style={[styles.chip, active && styles.selected]}>
+                    <Text style={[styles.chipText, active && styles.activeText]}>{value ?? "All"}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
           </View>
         }
         ListEmptyComponent={state === "loading" ? <ActivityIndicator color="#2348BF" /> :
