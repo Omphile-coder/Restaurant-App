@@ -30,28 +30,17 @@ async function summary(db: PoolClient, userId: number, details: Delivery, placin
   return { ...receipt, checkoutKey: checkoutKey(userId, receipt) };
 }
 
-export async function checkout(userId: number, details: Delivery) {
+export async function checkout(userId: number, details: Delivery, key?: string) {
   const db = await pool.connect();
   try {
     await db.query("BEGIN ISOLATION LEVEL REPEATABLE READ");
-    const preview = await summary(db, userId, details, false);
-    {
+    const preview = await summary(db, userId, details, key !== undefined);
+    if (key === undefined) {
       await db.query("COMMIT");
       return preview;
     }
-  } catch (error) {
-    await db.query("ROLLBACK");
-    if (error instanceof Error && "code" in error && error.code === "40001") {
-      throw problem(409, "Cart changed. Preview again.");
-    }
-    throw error;
-  } finally {
-    db.release();
-  }
-}
+    if (preview.checkoutKey !== key) throw problem(409, "Checkout changed. Preview again.");
 
-
-async function saveOrder(db: PoolClient, userId: number, details: Delivery, preview: Awaited<ReturnType<typeof summary>>) {
     const saved = await db.query(
       `INSERT INTO orders (user_id, address, test_card, total_cents)
        VALUES ($1, $2, $3, $4)
@@ -66,5 +55,17 @@ async function saveOrder(db: PoolClient, userId: number, details: Delivery, prev
         [order.id, item.itemId, item.name, item.quantity, item.unitCents, JSON.stringify(item.choices)]
       );
     }
-  return order;
+    const ids = preview.items.map(item => item.lineId);
+    await db.query("DELETE FROM cart_items WHERE id = ANY($1::int[])", [ids]);
+    await db.query("COMMIT");
+    return { ...order, ...details, items: preview.items, totalCents: preview.totalCents };
+  } catch (error) {
+    await db.query("ROLLBACK");
+    if (error instanceof Error && "code" in error && error.code === "40001") {
+      throw problem(409, "Cart changed. Preview again.");
+    }
+    throw error;
+  } finally {
+    db.release();
+  }
 }
