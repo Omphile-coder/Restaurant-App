@@ -123,8 +123,10 @@ test("registration, login, profiles and menu permissions", async () => {
     await client.query(readFileSync("database/cart.sql", "utf8")
       .replaceAll("CREATE TABLE IF NOT EXISTS", "CREATE TEMP TABLE IF NOT EXISTS"));
     // Keep claim transactions inside the test transaction on this temporary connection.
+    await client.query(readFileSync("database/orders.sql", "utf8")
+      .replaceAll("CREATE TABLE IF NOT EXISTS", "CREATE TEMP TABLE IF NOT EXISTS"));
     pool.connect = async () => ({
-      query: (sql, args) => client.query(({ BEGIN: "SAVEPOINT claim_cart",
+      query: (sql, args) => client.query(({ "BEGIN ISOLATION LEVEL REPEATABLE READ": "SAVEPOINT claim_cart", BEGIN: "SAVEPOINT claim_cart",
         COMMIT: "RELEASE SAVEPOINT claim_cart", ROLLBACK: "ROLLBACK TO claim_cart" })[sql] || sql, args),
       release() {}
     });
@@ -170,6 +172,49 @@ test("registration, login, profiles and menu permissions", async () => {
     assert.equal((await cart("GET", "", 200, customer)).totalCents, 11000);
     await cart("DELETE", "", 204, customer);
     assert.deepEqual(await cart("GET", "", 200, customer), { items: [], totalCents: 0 });
+    assert.equal(checkout.address, other.address);
+    assert.equal(checkout.testCard, other.testCard);
+    await request("POST", "/orders", 401, {});
+    await request("GET", "/orders", 401);
+    await request("POST", "/orders", 400, { checkoutKey: "empty" }, second.token);
+    await cart("POST", "/items", 201, customer, combo);
+    await cart("POST", "/items", 201, customer, { itemId: Number(drink.split("/").pop()) });
+    const details = { address: "45 Example Lane", testCard: "demo-mastercard" };
+    await cart("POST", "/checkout", 400, customer, { address: " " });
+    await cart("POST", "/checkout", 400, customer, { testCard: "other" });
+    const preview = () => cart("POST", "/checkout", 200, customer, details);
+    const before = await preview();
+    assert.equal(before.totalCents, 21500);
+    const submit = (key, code) => request("POST", "/orders", code,
+      { ...details, checkoutKey: key, userId: user.id, totalCents: 1 }, second.token);
+    await submit(undefined, 400);
+    await client.query("UPDATE menu_items SET price = 86 WHERE id = $1", [options.id]);
+    await submit(before.checkoutKey, 409);
+    const reviewed = await preview();
+    assert.equal(reviewed.totalCents, 21700);
+    // Fail on the second line, after writing the header and first line.
+    await client.query("ALTER TABLE order_items ADD CONSTRAINT fail_drink CHECK (name <> 'Lemonade')");
+    await submit(reviewed.checkoutKey, 500);
+    assert.equal((await client.query("SELECT * FROM orders")).rowCount, 0);
+    assert.equal((await client.query("SELECT * FROM order_items")).rowCount, 0);
+    assert.equal((await cart("GET", "", 200, customer)).items.length, 2);
+    await client.query("ALTER TABLE order_items DROP CONSTRAINT fail_drink");
+    const order = await submit(reviewed.checkoutKey, 201);
+    assert.equal(order.status, "placed");
+    assert.equal(order.totalCents, 21700);
+    assert.equal(order.address, details.address);
+    assert.equal(order.testCard, details.testCard);
+    assert.equal((await cart("GET", "", 200, customer)).items.length, 0);
+    await submit(reviewed.checkoutKey, 400);
+    assert.deepEqual(await request("GET", "/auth/me", 200, undefined, second.token), other);
+    await request("GET", "/orders/" + order.id, 404, undefined, token);
+    assert.deepEqual(await request("GET", "/orders", 200, undefined, token), []);
+    await client.query("DELETE FROM menu_items WHERE id = $1", [options.id]);
+    const receipt = await request("GET", "/orders/" + order.id, 200, undefined, second.token);
+    assert.equal(receipt.items.length, 2);
+    assert.equal(receipt.items[0].unitCents, 9600);
+    assert.equal(receipt.items[0].choices.length, 2);
+    assert.deepEqual(await request("GET", "/orders", 200, undefined, second.token), [receipt]);
   } finally {
     server?.close();
     pool.query = query;
