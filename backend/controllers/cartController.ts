@@ -49,3 +49,34 @@ export const view: RequestHandler = async (_req, res) => {
   if (!Number.isSafeInteger(totalCents)) return res.status(400).json({ error: "Total too large." });
   res.json({ items, totalCents });
 };
+
+export const save: RequestHandler = async (req, res) => {
+  const cartId = res.locals.cartId;
+  const body = req.body ?? {};
+  const editing = req.method === "PATCH";
+  let old: carts.Line | undefined;
+  if (editing) {
+    const id = parseId(String(req.params.lineId));
+    if (!id) return res.status(400).json({ error: "Invalid line ID." });
+    old = (await carts.list(cartId)).find(line => line.id === id);
+    if (!old) return res.status(404).json({ error: "Cart item not found." });
+    if (body.quantity === undefined && body.optionIds === undefined) {
+      return res.status(400).json({ error: "Send quantity or optionIds." });
+    }
+  }
+
+  const itemId = old ? old.menu_item_id : body.itemId;
+  if (!Number.isInteger(itemId) || itemId < 1 || itemId > 2147483647) {
+    return res.status(400).json({ error: "Invalid item ID." });
+  }
+  const quantity = body.quantity === undefined ? old?.quantity ?? 1 : body.quantity;
+  const optionIds = body.optionIds === undefined ? old?.option_ids ?? [] : body.optionIds;
+  const result = await price({ id: old?.id ?? 0, menu_item_id: itemId, quantity, option_ids: optionIds });
+  if ("error" in result) return res.status(400).json({ error: result.error });
+
+  const line = old
+    ? await carts.edit(cartId, old, quantity, optionIds)
+    : await carts.add(cartId, itemId, quantity, optionIds);
+  if (!line) return res.status(409).json({ error: "Cart changed. Refresh and retry." });
+  res.status(old ? 200 : 201).json({ lineId: line.id, ...result });
+};

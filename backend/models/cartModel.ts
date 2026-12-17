@@ -32,3 +32,12 @@ export async function add(cartId: number, itemId: number, quantity: number, opti
   );
   return result.rows[0];
 }
+
+export async function edit(cartId: number, line: Line, quantity: number, options: number[]) {
+  const result = await pool.query<Line>(
+    `UPDATE cart_items SET quantity = $1, option_ids = $2
+     WHERE cart_id = $3 AND id = $4 AND quantity = $5 AND option_ids = $6 RETURNING *`,
+    [quantity, options, cartId, line.id, line.quantity, line.option_ids]
+  );
+  return result.rows[0];
+}
