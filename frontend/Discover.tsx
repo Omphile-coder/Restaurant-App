@@ -31,3 +31,24 @@ export function Discover({ openMenu, children }: DiscoverProps) {
     </View>
   );
 }
+
+const tabs = ["Discover", "Menu", "Cart", "Profile"] as const;
+type BrowseTab = "Discover" | "Menu";
+
+export function BottomTabs({ current, select }: { current: BrowseTab; select: (tab: BrowseTab) => void }) {
+  return (
+    <View style={styles.tabs}>
+      {tabs.map(tab => {
+        const selected = tab === current;
+        const disabled = tab === "Cart" || tab === "Profile";
+        return (
+          <Pressable key={tab} accessibilityRole="tab" accessibilityState={{ selected, disabled }}
+            disabled={disabled} style={styles.tabTarget}
+            onPress={() => { if (!disabled && !selected) select(tab); }}>
+            <Text style={[styles.tabText, selected && styles.currentTab]}>{tab}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
