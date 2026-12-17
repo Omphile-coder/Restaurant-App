@@ -25,16 +25,6 @@ export function foodImageUrl(filename: string) {
   return api.replace(/\/+$/, "") + "/images/food/" + filename;
 }
 
-export function groupMenu(foods: Food[]) {
-  const groups = new Map<string, Food[]>();
-  for (const food of foods) {
-    const items = groups.get(food.category) ?? [];
-    items.push(food);
-    groups.set(food.category, items);
-  }
-  return Array.from(groups, ([title, data]) => ({ title, data }));
-}
-
 export async function getFood(id: number, signal: AbortSignal): Promise<Food | null> {
   const response = await fetch(api + "/menu/" + id, { signal });
   if (response.status === 404) return null;

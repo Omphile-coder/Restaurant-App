@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import adminRoutes from "./routes/adminRoutes";
 import orderRoutes from "./routes/orderRoutes";
 import cartRoutes from "./routes/cartRoutes";
@@ -7,6 +8,11 @@ import authRoutes from "./routes/authRoutes";
 import type { ErrorRequestHandler } from "express";
 
 export const app = express();
+app.use("/images/food", express.static(join(__dirname, "public", "food"), {
+  index: false,
+  redirect: false,
+  maxAge: "1h",
+}));
 app.use("/auth", authRoutes);
 app.use("/menu", menuRoutes);
 app.use("/cart", cartRoutes);
