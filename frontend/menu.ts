@@ -29,3 +29,15 @@ export function groupMenu(foods: Food[]) {
   }
   return Array.from(groups, ([title, data]) => ({ title, data }));
 }
+
+export async function getFood(id: number, signal: AbortSignal): Promise<Food | null> {
+  const response = await fetch(api + "/menu/" + id, { signal });
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error("Could not load dish");
+  const food = await response.json();
+  if (food?.id !== id || typeof food.name !== "string" || typeof food.description !== "string" ||
+      typeof food.category !== "string" || typeof food.image !== "string" || !Number.isFinite(food.price)) {
+    throw new Error("Invalid dish");
+  }
+  return food;
+}
