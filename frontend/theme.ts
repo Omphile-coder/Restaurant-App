@@ -1,6 +1,15 @@
 import { StyleSheet } from "react-native";
 
 export const styles = StyleSheet.create({
+  discover: { gap: 19 },
+  copy: { gap: 9 },
+  headline: { fontFamily: "Cormorant", fontSize: 48, lineHeight: 60, color: "#1D2436" },
+  categoryBrowse: { gap: 10 },
+  sectionTitle: { fontFamily: "Cormorant", fontSize: 33, lineHeight: 42, color: "#1D2436" },
+  tabs: { flexDirection: "row", justifyContent: "space-between", borderWidth: 1, borderColor: "#1D2436", marginHorizontal: 24, marginBottom: 12 },
+  tabTarget: { minHeight: 44, minWidth: 44, justifyContent: "center", alignItems: "center" },
+  tabText: { fontFamily: "KarlaBold", fontSize: 10, textTransform: "uppercase", color: "#666A78" },
+  currentTab: { color: "#B63C2B" },
   page: { flex: 1, backgroundColor: "#F8F0DD" },
   content: { padding: 24, gap: 14 },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
