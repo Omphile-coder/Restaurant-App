@@ -51,7 +51,7 @@ export function BrowseScreen({ route, navigation }: NativeStackScreenProps<Route
   const categories = [null, ...new Set(foods.map(food => food.category))];
   const visible = foods.filter(food => category === null || food.category === category);
 
-
+  const dishes = discovering ? visible.slice(0, 2) : visible;
 
   const filters = (
     <View style={styles.filters}>
@@ -84,7 +84,7 @@ export function BrowseScreen({ route, navigation }: NativeStackScreenProps<Route
     <SafeAreaView style={styles.page}>
       <FlatList
         contentContainerStyle={styles.content}
-        data={visible}
+        data={dishes}
         keyExtractor={item => String(item.id)}
         ListHeaderComponent={
           discovering ? (
