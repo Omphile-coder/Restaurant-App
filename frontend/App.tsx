@@ -1,4 +1,4 @@
-import { Discover } from "./Discover";
+import { BottomTabs, Discover } from "./Discover";
 import FoodImage from "./FoodImage";
 import { styles } from "./theme";
 import { useFonts } from "expo-font";
@@ -118,7 +118,7 @@ export function BrowseScreen({ route, navigation }: NativeStackScreenProps<Route
           </Pressable>
         )}
       />
-
+      <BottomTabs current={route.name} select={selectTab} />
     </SafeAreaView>
   );
 }
