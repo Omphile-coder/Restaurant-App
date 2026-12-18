@@ -132,11 +132,46 @@ export default function CustomerProfile({ token }: { token: string }) {
           </Pressable>
         ) : <ActivityIndicator accessibilityLabel="Loading profile" color="#2348BF" />}
         {!!message && <Text accessibilityRole="alert" style={styles.body}>{message}</Text>}
+        {draft && <PastOrders token={token} />}
         <Pressable accessibilityRole="button" onPress={signOut}>
           <Text style={styles.retry}>Sign out</Text>
         </Pressable>
       </ScrollView>
     </KeyboardAvoidingView>
+  );
+}
+
+function rand(cents: number) {
+  return "R" + (cents / 100).toFixed(2);
+}
+
+function PastOrders({ token }: { token: string }) {
+  const { data: orders, failed, retry } = useCustomerData<Order[]>("/orders", token);
+  const [expanded, setExpanded] = useState<number | null>(null);
+  return (
+    <View style={s.history}>
+      <Text style={s.heading}>Past orders</Text>
+      {failed ? (
+        <Pressable accessibilityRole="button" onPress={retry}>
+          <Text style={styles.retry}>Could not load orders. Try again</Text>
+        </Pressable>
+      ) : !orders ? <ActivityIndicator accessibilityLabel="Loading orders" /> :
+        !orders.length ? <Text style={styles.detail}>No orders yet.</Text> :
+        orders.map(order => {
+          const open = expanded === order.id;
+          const count = order.items.reduce((sum, item) => sum + item.quantity, 0);
+          return (
+            <Pressable key={order.id} style={[styles.card, s.order]} accessibilityRole="button"
+              accessibilityState={{ expanded: open }} onPress={() => setExpanded(open ? null : order.id)}>
+              <View style={styles.header}>
+                <Text style={s.number}>Order #LP-{order.id}</Text>
+                <Text style={styles.kicker}>{open ? "Hide" : "View \u2192"}</Text>
+              </View>
+              <Text style={styles.detail}>{count} {count === 1 ? "item" : "items"} &#183; {rand(order.totalCents)} &#183; {order.status}</Text>
+            </Pressable>
+          );
+        })}
+    </View>
   );
 }
 
