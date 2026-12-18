@@ -48,6 +48,18 @@ export function Cart({ navigation }: NativeStackScreenProps<Routes, "Cart">) {
       if (status === "ready") void run(refresh);
     }, [token, status]),
   );
+  function change(id?: number, quantity?: number) {
+    void run(async () => {
+      confirm(false);
+      await send(
+        "/cart" + (id ? "/items/" + id : ""),
+        token,
+        quantity ? "PATCH" : "DELETE",
+        quantity ? { quantity } : undefined,
+      );
+      await refresh();
+    });
+  }
   return (
     <SafeAreaView style={s.page}>
       <ScrollView contentContainerStyle={s.content}>
@@ -57,6 +69,7 @@ export function Cart({ navigation }: NativeStackScreenProps<Routes, "Cart">) {
         </Text>
         <Text style={s.title}>Your cart</Text>
         {notice}
+        {stale && <Button label="Remove unavailable item" press={() => change(stale)} />}
         {!busy && !basket && <Button label="Refresh cart" press={() => run(refresh)} />}
         {basket?.items.map((i) => {
           const uri = foodImageUrl(i.image);
@@ -70,6 +83,20 @@ export function Cart({ navigation }: NativeStackScreenProps<Routes, "Cart">) {
                 </View>
                 <Text style={s.price}>{rand(i.totalCents)}</Text>
               </View>
+              <View style={[s.filters, { alignItems: "center" }]}>
+                <Button
+                  label="−"
+                  disabled={busy || i.quantity <= 1}
+                  press={() => change(i.lineId, i.quantity - 1)}
+                />
+                <Text style={s.body}>{i.quantity}</Text>
+                <Button
+                  label="+"
+                  disabled={busy || i.quantity >= 99}
+                  press={() => change(i.lineId, i.quantity + 1)}
+                />
+                <Button label="Remove" disabled={busy} press={() => change(i.lineId)} />
+              </View>
             </View>
           );
         })}
@@ -81,6 +108,14 @@ export function Cart({ navigation }: NativeStackScreenProps<Routes, "Cart">) {
                 <Text style={s.name}>{rand(basket.totalCents)}</Text>
               </View>
               <Text style={s.detail}>Delivery is calculated at checkout.</Text>
+              <View style={s.filters}>
+                <Button
+                  disabled={busy}
+                  label={removeAll ? "Confirm clear cart" : "Clear cart"}
+                  press={() => (removeAll ? change() : confirm(true))}
+                />
+                {removeAll && <Button label="Cancel" press={() => confirm(false)} />}
+              </View>
             </>
           ) : (
             <>
