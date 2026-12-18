@@ -3,6 +3,7 @@ import { Platform, Image, ScrollView, Text, View } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
+import { PaystackSheet } from "./PaystackSheet";
 import type { Routes } from "./App";
 import { useAuth } from "./AuthContext";
 import { BottomTabs } from "./Discover";
@@ -157,6 +158,9 @@ export function Checkout({ navigation }: NativeStackScreenProps<Routes, "Checkou
   const token = useAuth().session?.token;
   const [review, setReview] = useState<Review>();
   const [address, setAddress] = useState("");
+  const [sheet, setSheet] = useState(false);
+  const [popup, setPopup] = useState<Window | null>(null);
+  const [payment, setPayment] = useState<Payment>();
   const [order, setOrder] = useState<{ id: number; address: string; totalCents: number }>();
   const { run, busy, notice, report } = useAction();
   async function preview(value?: string) {
@@ -164,9 +168,52 @@ export function Checkout({ navigation }: NativeStackScreenProps<Routes, "Checkou
     setReview(result);
     setAddress(result.address);
   }
+  async function verify(ref: string) {
+    const result = await send("/payments/" + ref, token);
+    if (result.orderId) {
+      setOrder(await send("/orders/" + result.orderId, token));
+    } else if (["abandoned", "failed"].includes(result.status)) {
+      setPayment(undefined);
+      await preview();
+      report("Payment was not completed. Review your order to try again.");
+    } else report("Payment is pending. Check again after completing Paystack.");
+  }
   useEffect(() => {
     if (token) void run(() => preview());
   }, [token]);
+
+  function prepareWindow() {
+    if (Platform.OS !== "web") return null;
+    const child = window.open("about:blank", "_blank");
+    if (!child) throw new Error("Allow pop-ups for checkout, then try again.");
+    child.opener = null;
+    return child;
+  }
+  async function open(link: Payment, child = prepareWindow()) {
+    if (!/^https:\/\/checkout\.paystack\.com\//.test(link.url)) {
+      child?.close();
+      throw new Error("Invalid Paystack address.");
+    }
+    setPayment(link);
+    if (child) {
+      child.location.replace(link.url);
+      setPopup(child);
+    } else setSheet(true);
+  }
+  async function pay() {
+    if (!review) return;
+    const child = prepareWindow();
+    try {
+      const link = await send("/orders", token, "POST", {
+        address: review.address,
+        checkoutKey: review.checkoutKey,
+      });
+      await open(link, child);
+    } catch (error) {
+      child?.close();
+      throw error;
+    }
+  }
   return (
     <SafeAreaView style={s.page}>
       <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
@@ -178,6 +225,33 @@ export function Checkout({ navigation }: NativeStackScreenProps<Routes, "Checkou
           <Button label="Sign in" press={() => navigation.navigate("Register")} />
         ) : (
           <>
+            {payment ? (
+              <>
+                <Text style={s.body}>
+                  Finish your payment on Paystack. Your receipt will appear here automatically.
+                </Text>
+                {sheet && (
+                  <PaystackSheet
+                    link={payment}
+                    finish={() => {
+                      setSheet(false);
+                      void run(() => verify(payment.reference));
+                    }}
+                  />
+                )}
+                {payment.amount != null && (
+                  <Text style={s.name}>
+                    {rand(payment.amount)} · {payment.address}
+                  </Text>
+                )}
+                <Text style={s.detail}>{payment.reference}</Text>
+                <Button
+                  disabled={busy}
+                  label="Return to Paystack"
+                  press={() => (popup && !popup.closed ? popup.focus() : run(() => open(payment)))}
+                />
+              </>
+            ) : (
               review && (
                 <>
                   <Field label="Delivery address" value={address} change={setAddress} />
@@ -196,8 +270,27 @@ export function Checkout({ navigation }: NativeStackScreenProps<Routes, "Checkou
                       <Text style={s.name}>{rand(review.totalCents)}</Text>
                     </View>
                   </View>
+                  <Text style={s.body}>
+                    Choose your payment method on Paystack. Your card details stay with Paystack.
+                  </Text>
+                  {review.address !== address ? (
+                    <Button
+                      primary
+                      disabled={busy}
+                      label="Review new address"
+                      press={() => run(() => preview(address))}
+                    />
+                  ) : (
+                    <Button
+                      primary
+                      disabled={busy}
+                      label={"Pay with Paystack · " + rand(review.totalCents)}
+                      press={() => run(pay)}
+                    />
+                  )}
                 </>
               )
+            )}
             <Button label="Back to cart" press={() => navigation.goBack()} />
           </>
         )}
