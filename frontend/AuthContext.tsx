@@ -1,3 +1,4 @@
+import { claimGuest } from "./cartApi";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { AppState } from "react-native";
 import type { Session } from "./account";
@@ -48,6 +49,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   async function signIn(candidate: Session, signal: AbortSignal) {
     const verified = await verify(candidate, signal);
     if (!verified) throw new Error("Session expired. Please sign in again.");
+    if (signal.aborted) return;
+    await claimGuest(verified.token, signal);
     if (signal.aborted) return;
     try {
       await remember(vault, verified);
