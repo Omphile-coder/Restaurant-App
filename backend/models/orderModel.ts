@@ -44,10 +44,10 @@ export async function checkout(userId: number, details: Delivery, key?: string) 
     if (preview.checkoutKey !== key) throw problem(409, "Checkout changed. Preview again.");
 
     const saved = await db.query(
-      `INSERT INTO orders (user_id, address, test_card, total_cents)
+      `INSERT INTO orders (user_id, address, delivery_cents, total_cents)
        VALUES ($1, $2, $3, $4)
        RETURNING id, status, created_at AS "createdAt"`,
-      [userId, details.address, details.testCard, preview.totalCents]
+      [userId, details.address, preview.deliveryCents, preview.totalCents]
     );
     const order = saved.rows[0];
     for (const item of preview.items) {
@@ -74,7 +74,7 @@ export async function checkout(userId: number, details: Delivery, key?: string) 
 
 export async function history(userId: number, id?: number) {
   const result = await pool.query(
-    `SELECT o.id, o.status, o.created_at AS "createdAt", o.address, o.test_card AS "testCard",
+    `SELECT o.id, o.status, o.created_at AS "createdAt", o.address, 
             o.total_cents::float8 AS "totalCents",
             json_agg(json_build_object(
               'itemId', i.menu_item_id, 'name', i.name, 'quantity', i.quantity,
