@@ -181,6 +181,16 @@ export function Checkout({ navigation }: NativeStackScreenProps<Routes, "Checkou
   useEffect(() => {
     if (token) void run(() => preview());
   }, [token]);
+  useEffect(() => {
+    if (!popup || !payment || !token || order) return;
+    const timer = setInterval(() => {
+      if (!popup.closed || busy) return;
+      clearInterval(timer);
+      setPopup(null);
+      void run(() => verify(payment.reference));
+    }, 500);
+    return () => clearInterval(timer);
+  }, [popup, payment, order, token, busy]);
 
   function prepareWindow() {
     if (Platform.OS !== "web") return null;
