@@ -49,7 +49,7 @@ export async function checkout(userId: number, details: Delivery) {
 
 export async function history(userId: number, id?: number) {
   const result = await pool.query(
-    `SELECT o.id, o.status, o.created_at AS "createdAt", o.address, 
+    `SELECT o.id, o.status, o.created_at AS "createdAt", o.address, o.delivery_cents AS "deliveryCents",
             o.total_cents::float8 AS "totalCents",
             json_agg(json_build_object(
               'itemId', i.menu_item_id, 'name', i.name, 'quantity', i.quantity,
