@@ -33,3 +33,18 @@ export type Order = {
   id: number; status: string; totalCents: number; createdAt: string;
   items: { name: string; quantity: number; totalCents: number }[];
 };
+
+export class SessionEnded extends Error {}
+
+export async function request<T>(path: "/auth/me" | "/orders", token: string, signal: AbortSignal, patch?: Partial<Profile>): Promise<T> {
+  const response = await fetch(api + path, {
+    method: patch ? "PATCH" : "GET",
+    headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+    body: patch ? JSON.stringify(patch) : undefined,
+    signal,
+  });
+  if (response.status === 401 || (path === "/auth/me" && response.status === 404)) throw new SessionEnded();
+  if (response.status === 400) throw new Error("Check your profile details.");
+  if (!response.ok) throw new Error("Service unavailable. Please try again.");
+  return response.json();
+}
