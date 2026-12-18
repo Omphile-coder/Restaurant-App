@@ -1,0 +1,122 @@
+import { formStyles as s } from "./formStyles";
+import { useEffect, useRef, useState } from "react";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import type { NativeStackScreenProps } from "@react-navigation/native-stack";
+import type { Routes } from "./App";
+import { emptyForm, submitAccount, validate, type Form } from "./account";
+import { useAuth } from "./AuthContext";
+import { BottomTabs } from "./Discover";
+import { styles } from "./theme";
+
+type Props = NativeStackScreenProps<Routes, "Register">;
+
+const fields = [
+  ["name", "First name", "Your first name"],
+  ["surname", "Surname", "Your surname"],
+  ["email", "Email", "you@example.com"],
+  ["password", "Password", "At least 15 characters"],
+  ["contactNumber", "Contact number", "Phone number"],
+  ["address", "Delivery address", "Street, suburb, city"],
+] as const;
+
+export default function Register({ navigation }: Props) {
+  const { signIn } = useAuth();
+  const [form, setForm] = useState<Form>(emptyForm);
+  const [registering, setRegistering] = useState(false);
+  const [visible, setVisible] = useState(false);
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  const request = useRef<AbortController | null>(null);
+  useEffect(() => () => request.current?.abort(), []);
+
+  function switchMode(create: boolean, notice = "") {
+    setRegistering(create);
+    setForm({ ...emptyForm, email: form.email.trim() });
+    setVisible(false);
+    setMessage(notice);
+  }
+
+  async function submit() {
+    if (request.current) return;
+    const problem = validate(form, registering);
+    if (problem) return setMessage(problem);
+    const controller = new AbortController();
+    request.current = controller;
+    setBusy(true);
+    setMessage("");
+    const timeout = setTimeout(() => controller.abort(), 20000);
+    try {
+      const result = await submitAccount(form, registering, controller.signal);
+      if (result) {
+        await signIn(result, controller.signal);
+      } else {
+        switchMode(false, "Account created. Sign in to continue.");
+      }
+    } catch (error) {
+      if (controller.signal.aborted) setMessage("Request timed out. Check your connection and try signing in.");
+      else if (error instanceof TypeError) setMessage("Cannot reach the server. Check your connection.");
+      else setMessage(error instanceof Error ? error.message : "Please try again.");
+    } finally {
+      clearTimeout(timeout);
+      request.current = null;
+      setBusy(false);
+    }
+  }
+
+  const title = registering ? "Create account" : "Sign in";
+  return (
+    <SafeAreaView style={styles.page}>
+      <KeyboardAvoidingView style={styles.page} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <View style={styles.header}>
+            <Text style={styles.brand}>Loaf &amp; Purr</Text>
+            <Text style={styles.kicker}>{registering ? title : "Welcome back"}</Text>
+          </View>
+          <View style={styles.copy}>
+            <Text style={styles.kicker}>{registering ? "Join the table" : "Your account"}</Text>
+            <Text accessibilityRole="header" style={styles.headline}>{registering ? "Make yourself at home" : "Welcome back"}</Text>
+            <Text style={styles.body}>{registering ? "Create an account to check out and keep track of your orders." : "Sign in to save your details and place your order."}</Text>
+          </View>
+          {fields.map(([key, label, hint]) => {
+            const password = key === "password";
+            if (!registering && !password && key !== "email") return null;
+            return (
+              <View key={key} style={s.field}>
+                <Text style={styles.chipText}>{label}</Text>
+                <View style={s.inputRow}>
+                  <TextInput accessibilityLabel={label} value={form[key]} editable={!busy}
+                    placeholder={password && !registering ? "Enter password" : hint} placeholderTextColor="#666A78"
+                    style={[styles.body, s.input]} secureTextEntry={password && !visible}
+                    autoCapitalize={password || key === "email" ? "none" : "words"} autoCorrect={false}
+                    autoComplete={password ? (registering ? "new-password" : "current-password") : key === "email" ? "email" : "off"}
+                    keyboardType={key === "email" ? "email-address" : key === "contactNumber" ? "phone-pad" : "default"}
+                    onChangeText={value => { setForm(old => ({ ...old, [key]: value })); setMessage(""); }} />
+                  {password && (
+                    <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setVisible(v => !v)}>
+                      <Text style={styles.action}>{visible ? "Hide" : "Show"}</Text>
+                    </Pressable>
+                  )}
+                </View>
+              </View>
+            );
+          })}
+          {!!message && <Text accessibilityRole="alert" style={styles.body}>{message}</Text>}
+          <Pressable accessibilityRole="button" disabled={busy} onPress={submit} style={s.primary}>
+            <Text style={s.buttonText}>{busy ? "Please wait..." : title}</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" style={!registering && s.join} disabled={busy} onPress={() => switchMode(!registering)}>
+            {!registering && <Text style={styles.body}>New around here?</Text>}
+            <Text style={registering ? styles.retry : s.link}>{registering ? "Already registered? SIGN IN" : "CREATE AN ACCOUNT"} &#8594;</Text>
+          </Pressable>
+          {!registering && <Text style={styles.detail}>You can browse the menu without an account. Ordering requires sign in.</Text>}
+        </ScrollView>
+      </KeyboardAvoidingView>
+      <BottomTabs current="Profile" select={tab => {
+        if (tab === "Cart") navigation.popTo("Cart");
+        if (tab === "Discover") navigation.popTo("Discover");
+        if (tab === "Menu") navigation.popTo("Menu");
+      }} />
+    </SafeAreaView>
+  );
+}
