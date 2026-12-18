@@ -26,7 +26,9 @@ async function summary(db: PoolClient, userId: number, details: Delivery, placin
     totalCents += result.totalCents;
   }
   if (!Number.isSafeInteger(totalCents)) throw problem(400, "Total too large.");
-  const receipt = { ...details, items, totalCents };
+  const deliveryCents: number = (await db.query("SELECT delivery_cents FROM restaurant WHERE id=1")).rows[0]?.delivery_cents ?? 0;
+  const receipt = { ...details, items, subtotalCents: totalCents, deliveryCents, totalCents: totalCents + deliveryCents };
+  if (!Number.isSafeInteger(receipt.totalCents)) throw problem(400, "Total too large.");
   return { ...receipt, checkoutKey: checkoutKey(userId, receipt) };
 }
 
