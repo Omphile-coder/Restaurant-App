@@ -62,6 +62,20 @@ export default function CustomerProfile({ token }: { token: string }) {
         </View>
         {draft ? (
           <>
+            <View style={s.fields}>
+              {fields.map(([key, label]) => (
+                <View key={key} style={form.field}>
+                  <Text style={styles.chipText}>{label}</Text>
+                  <View style={form.inputRow}>
+                    <TextInput accessibilityLabel={label} value={draft[key]} editable={!busy}
+                      style={[styles.body, form.input]} autoCorrect={false}
+                      autoCapitalize={key === "email" ? "none" : "words"}
+                      keyboardType={key === "email" ? "email-address" : key === "contactNumber" ? "phone-pad" : "default"}
+                      onChangeText={value => edit(key, value)} />
+                  </View>
+                </View>
+              ))}
+            </View>
           </>
         ) : failed ? (
           <Pressable accessibilityRole="button" onPress={retry}>
