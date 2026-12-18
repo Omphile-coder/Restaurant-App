@@ -95,6 +95,17 @@ export function Cart({ navigation }: NativeStackScreenProps<Routes, "Cart">) {
                   disabled={busy || i.quantity >= 99}
                   press={() => change(i.lineId, i.quantity + 1)}
                 />
+                <Button
+                  label="Edit"
+                  disabled={busy}
+                  press={() =>
+                    navigation.navigate("FoodDetails", {
+                      id: i.itemId,
+                      from: "Cart",
+                      edit: { lineId: i.lineId, quantity: i.quantity, optionIds: i.choices.map((c) => c.id) },
+                    })
+                  }
+                />
                 <Button label="Remove" disabled={busy} press={() => change(i.lineId)} />
               </View>
             </View>

@@ -12,7 +12,7 @@ type Props = NativeStackScreenProps<Routes, "FoodDetails">;
 type Result = Food | "loading" | "missing" | "error";
 
 export default function FoodDetails({ route, navigation }: Props) {
-  const backLabel = route.params.from === "Discover" ? "Back to Discover" : "Back to menu";
+  const backLabel = route.params.from === "Cart" ? "Back to cart" : route.params.from === "Discover" ? "Back to Discover" : "Back to menu";
   const { id } = route.params;
   const [result, setResult] = useState<Result>("loading");
   const [attempt, setAttempt] = useState(0);
@@ -58,7 +58,7 @@ export default function FoodDetails({ route, navigation }: Props) {
             <Text style={styles.kicker}>{result.category} &#183; Made fresh</Text>
             <Text accessibilityRole="header" style={styles.title}>{result.name}</Text>
             <Text style={styles.body}>{result.description}</Text>
-            <CustomiseFood done={()=>navigation.goBack()} key={result.id} id={result.id} />
+            <CustomiseFood edit={route.params.edit} done={()=>navigation.popTo("Cart")} key={result.id} id={result.id} />
           </View>
         )}
       </ScrollView>
