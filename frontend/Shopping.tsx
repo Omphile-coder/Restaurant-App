@@ -58,6 +58,36 @@ export function Cart({ navigation }: NativeStackScreenProps<Routes, "Cart">) {
         <Text style={s.title}>Your cart</Text>
         {notice}
         {!busy && !basket && <Button label="Refresh cart" press={() => run(refresh)} />}
+        {basket?.items.map((i) => {
+          const uri = foodImageUrl(i.image);
+          return (
+            <View key={i.lineId} style={s.card}>
+              <View style={s.header}>
+                {uri && <Image source={{ uri }} style={{ width: 72, height: 72, borderRadius: 12 }} />}
+                <View style={{ flex: 1, paddingHorizontal: 10 }}>
+                  <Text style={s.name}>{i.name}</Text>
+                  <Text style={s.detail}>{i.choices.map((c) => c.name).join(" · ")}</Text>
+                </View>
+                <Text style={s.price}>{rand(i.totalCents)}</Text>
+              </View>
+            </View>
+          );
+        })}
+        {basket &&
+          (basket.items.length ? (
+            <>
+              <View style={s.header}>
+                <Text style={s.name}>Subtotal</Text>
+                <Text style={s.name}>{rand(basket.totalCents)}</Text>
+              </View>
+              <Text style={s.detail}>Delivery is calculated at checkout.</Text>
+            </>
+          ) : (
+            <>
+              <Text style={s.body}>Your cart is empty.</Text>
+              <Button primary label="Browse the menu" press={() => navigation.navigate("Menu")} />
+            </>
+          ))}
       </ScrollView>
       <BottomTabs
         current="Cart"
