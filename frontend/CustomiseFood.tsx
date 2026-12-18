@@ -37,9 +37,34 @@ export default function CustomiseFood({ id, ...actions }: Actions & { id: number
 
 function Picker({ menu, edit, done }: Actions & { menu: Options }) {
   const [ids, setIds] = useState(() => edit?.optionIds ?? defaults(menu.groups));
+  const [quantity, setQuantity] = useState(edit?.quantity ?? 1);
+  const [attempt, setAttempt] = useState(0);
+  const [price, setPrice] = useState<{ key: string; cents: number | null } | null>(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const missing = menu.groups.find(g => chosen(g, ids).length < g.minimum);
+  const key = JSON.stringify([menu.id, quantity, ids, attempt]);
+  const total = price?.key === key ? price.cents : undefined;
+
+  useEffect(() => {
+    if (missing) return;
+    const controller = new AbortController();
+    let active = true;
+    const timeout = setTimeout(() => controller.abort(), 15000);
+    const delay = setTimeout(() => {
+      quote({ itemId: menu.id, quantity, optionIds: ids }, controller.signal).then(cents => {
+        if (active) setPrice({ key, cents });
+      }).catch(() => {
+        if (active) setPrice({ key, cents: null });
+      }).finally(() => clearTimeout(timeout));
+    }, 200);
+    return () => {
+      active = false;
+      clearTimeout(delay);
+      clearTimeout(timeout);
+      controller.abort();
+    };
+  }, [menu.id, quantity, ids, missing, key]);
   return (
     <View style={s.stack}>
       <Text style={[styles.price, s.base]}>{rand(menu.baseCents)}</Text>
@@ -73,6 +98,26 @@ function Picker({ menu, edit, done }: Actions & { menu: Options }) {
           </View>
         );
       })}
+      <View style={styles.header}>
+        <View style={s.stepper}>
+          {[-1, 1].map(step => {
+            const next = quantity + step;
+            return (
+              <Pressable key={step} accessibilityRole="button" accessibilityLabel={step < 0 ? "Decrease quantity" : "Increase quantity"}
+                disabled={busy || next < 1 || next > 99} style={s.step}
+                onPress={() => { setQuantity(next); setMessage(""); }}>
+                <Text style={s.title}>{step < 0 ? "-" : "+"}</Text>
+              </Pressable>
+            );
+          })}
+          <Text style={[styles.chipText, s.quantity]}>{quantity}</Text>
+        </View>
+        {total != null && <Text style={s.total}>ITEM TOTAL   {rand(total)}</Text>}
+      </View>
+      {missing ? <Text style={styles.body}>Choose {missing.minimum} from {missing.name}.</Text> :
+        total === null ? <Pressable accessibilityRole="button" onPress={() => setAttempt(n => n + 1)}>
+          <Text style={styles.retry}>Price unavailable. Try again</Text>
+        </Pressable> : total === undefined ? <ActivityIndicator accessibilityLabel="Updating price" /> : null}
       {!!message && <Text accessibilityRole="alert" style={styles.body}>{message}</Text>}
     </View>
   );
