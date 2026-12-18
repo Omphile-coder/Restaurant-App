@@ -44,6 +44,7 @@ export async function request<T>(path: "/auth/me" | "/orders", token: string, si
     signal,
   });
   if (response.status === 401 || (path === "/auth/me" && response.status === 404)) throw new SessionEnded();
+  if (response.status === 409) throw new Error("That email is already registered.");
   if (response.status === 400) throw new Error("Check your profile details.");
   if (!response.ok) throw new Error("Service unavailable. Please try again.");
   return response.json();

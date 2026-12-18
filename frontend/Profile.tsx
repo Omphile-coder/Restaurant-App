@@ -65,12 +65,12 @@ export default function CustomerProfile({ token }: { token: string }) {
       if (controller.signal.aborted) return;
       setData(updated);
       setEdits({});
-
+      setMessage("Profile updated.");
     } catch (error) {
       if (error instanceof SessionEnded) return void signOut();
       if (controller.signal.aborted) setMessage("Save timed out. Reopen Profile to check your details.");
       else if (error instanceof TypeError) setMessage("Check your connection and try again.");
-      else setMessage("Could not save changes.");
+      else setMessage(error instanceof Error ? error.message : "Could not save changes.");
     } finally {
       clearTimeout(timer);
       saving.current = null;
