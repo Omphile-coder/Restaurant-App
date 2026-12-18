@@ -2,17 +2,17 @@ import { pool } from "../config/db";
 import { history } from "./orderModel";
 
 export async function restaurant() {
-  const result = await pool.query('SELECT name, address, phone, opening_hours AS "openingHours" FROM restaurant WHERE id = 1');
+  const result = await pool.query('SELECT name, address, phone, opening_hours AS "openingHours", delivery_cents AS "deliveryCents" FROM restaurant WHERE id = 1');
   return result.rows[0] ?? null;
 }
 
-export async function saveRestaurant(name: string, address: string, phone: string, hours: string) {
+export async function saveRestaurant(name: string, address: string, phone: string, hours: string, fee: number) {
   const result = await pool.query(
-    `INSERT INTO restaurant (name, address, phone, opening_hours) VALUES ($1,$2,$3,$4)
+    `INSERT INTO restaurant (name, address, phone, opening_hours, delivery_cents) VALUES ($1,$2,$3,$4,$5)
      ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, address = EXCLUDED.address,
-       phone = EXCLUDED.phone, opening_hours = EXCLUDED.opening_hours
-     RETURNING name, address, phone, opening_hours AS "openingHours"`,
-    [name, address, phone, hours]
+       phone = EXCLUDED.phone, opening_hours = EXCLUDED.opening_hours, delivery_cents = EXCLUDED.delivery_cents
+     RETURNING name, address, phone, opening_hours AS "openingHours", delivery_cents AS "deliveryCents"`,
+    [name, address, phone, hours, fee]
   );
   return result.rows[0];
 }
