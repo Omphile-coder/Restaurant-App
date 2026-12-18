@@ -21,7 +21,15 @@ const guestKey = "restaurant.guestCart.v1";
 let webGuest: string | null = null;
 
 export const guestVault: Vault = {
-  read: async () => webGuest,
-  write: async value => { webGuest = value; },
-  clear: async () => { webGuest = null; },
+  read: async () => native ? SecureStore.getItemAsync(guestKey) : webGuest,
+  write: async value => {
+    if (native) await SecureStore.setItemAsync(guestKey, value, {
+      keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+    });
+    else webGuest = value;
+  },
+  clear: async () => {
+    if (native) await SecureStore.deleteItemAsync(guestKey);
+    else webGuest = null;
+  },
 };
