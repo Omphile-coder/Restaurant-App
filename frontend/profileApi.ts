@@ -23,9 +23,9 @@ export function changes(saved: Profile, draft: Profile) {
       value = value.replace(/\s/g, "");
       if (!/^\+?[0-9]{7,15}$/.test(value)) throw new Error("Enter 7 to 15 digits with an optional leading +.");
     }
-    patch[key] = value;
+    if (value !== saved[key]) patch[key] = value;
   }
-  patch.testCard = draft.testCard;
+  if (draft.testCard !== saved.testCard) patch.testCard = draft.testCard;
   return patch;
 }
 
