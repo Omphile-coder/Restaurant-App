@@ -168,6 +168,12 @@ function PastOrders({ token }: { token: string }) {
                 <Text style={styles.kicker}>{open ? "Hide" : "View \u2192"}</Text>
               </View>
               <Text style={styles.detail}>{count} {count === 1 ? "item" : "items"} &#183; {rand(order.totalCents)} &#183; {order.status}</Text>
+              {open && <>
+                <Text style={styles.detail}>{new Date(order.createdAt).toLocaleDateString("en-ZA")}</Text>
+                {order.items.map((item, index) => (
+                  <Text key={index} style={styles.body}>{item.quantity} x {item.name} &#183; {rand(item.totalCents)}</Text>
+                ))}
+              </>}
             </Pressable>
           );
         })}
