@@ -6,6 +6,5 @@ CREATE TABLE IF NOT EXISTS users (
   surname TEXT NOT NULL,
   contact_number TEXT NOT NULL,
   address TEXT NOT NULL,
-  test_card TEXT NOT NULL CHECK (test_card IN ('demo-visa', 'demo-mastercard')),
   role TEXT NOT NULL DEFAULT 'customer' CHECK (role IN ('customer', 'admin'))
 );
