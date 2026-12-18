@@ -87,3 +87,62 @@ export async function start(
     throw error;
   }
 }
+
+export async function confirm(ref: string, owner?: number) {
+  const payment = (
+    await pool.query("SELECT * FROM payments WHERE reference=$1 AND ($2::integer IS NULL OR user_id=$2)", [
+      ref,
+      owner ?? null,
+    ])
+  ).rows[0];
+  if (!payment) throw problem(404, "Payment not found.");
+  if (payment.order_id) return { orderId: payment.order_id };
+  const data = await paystack("verify/" + encodeURIComponent(ref));
+  if (data.reference === ref && ["failed", "abandoned"].includes(data.status)) {
+    await pool.query("UPDATE payments SET checkout_key=reference WHERE reference=$1 AND order_id IS NULL", [
+      ref,
+    ]);
+  }
+  if (data.status !== "success") return { status: data.status };
+  const receipt: Receipt = payment.snapshot;
+  if (
+    data.reference !== ref ||
+    data.currency !== "ZAR" ||
+    data.amount !== receipt.totalCents ||
+    data.customer?.email?.toLowerCase() !== payment.email.toLowerCase() ||
+    (secret().startsWith("sk_live_") && data.domain !== "live")
+  )
+    throw problem(409, "Payment details do not match this order.");
+
+  // A callback, webhook and phone may all verify the same payment simultaneously.
+  const db = await pool.connect();
+  try {
+    await db.query("BEGIN");
+    const orderId = (
+      await db.query(
+        "INSERT INTO orders(user_id,address,total_cents,delivery_cents) VALUES($1,$2,$3,$4) RETURNING id",
+        [payment.user_id, receipt.address, receipt.totalCents, receipt.deliveryCents],
+      )
+    ).rows[0].id;
+    for (const item of receipt.items) {
+      await db.query(
+        `INSERT INTO order_items(order_id,menu_item_id,name,quantity,unit_cents,choices)
+        VALUES($1,$2,$3,$4,$5,$6)`,
+        [orderId, item.itemId, item.name, item.quantity, item.unitCents, JSON.stringify(item.choices)],
+      );
+      await db.query(
+        `DELETE FROM cart_items i USING carts c WHERE i.cart_id=c.id AND c.user_id=$1
+        AND i.id=$2 AND i.quantity=$3 AND i.option_ids=$4`,
+        [payment.user_id, item.lineId, item.quantity, item.optionIds],
+      );
+    }
+    await db.query("UPDATE payments SET order_id=$1 WHERE reference=$2", [orderId, ref]);
+    await db.query("COMMIT");
+    return { orderId };
+  } catch (error) {
+    await db.query("ROLLBACK");
+    throw error;
+  } finally {
+    db.release();
+  }
+}
