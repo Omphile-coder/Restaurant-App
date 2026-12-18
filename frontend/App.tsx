@@ -7,10 +7,10 @@ import { useFonts } from "expo-font";
 import { CormorantGaramond_600SemiBold } from "@expo-google-fonts/cormorant-garamond/600SemiBold";
 import { Karla_400Regular } from "@expo-google-fonts/karla/400Regular";
 import { Karla_700Bold } from "@expo-google-fonts/karla/700Bold";
-import { NavigationContainer } from "@react-navigation/native";
+import { NavigationContainer, useFocusEffect } from "@react-navigation/native";
 import { createNativeStackNavigator, type NativeStackScreenProps } from "@react-navigation/native-stack";
 import FoodDetails from "./FoodDetails";
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { ActivityIndicator, Pressable, FlatList, Text, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { getMenu, type Food } from "./menu";
@@ -74,7 +74,7 @@ export function BrowseScreen({ route, navigation }: NativeStackScreenProps<Route
     </View>
   );
 
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
     const request = new AbortController();
     setState("loading");
     getMenu(request.signal).then(items => {
@@ -85,7 +85,7 @@ export function BrowseScreen({ route, navigation }: NativeStackScreenProps<Route
       if (!request.signal.aborted) setState("error");
     });
     return () => request.abort();
-  }, [attempt]);
+  }, [attempt]));
 
   return (
     <SafeAreaView style={styles.page}>
