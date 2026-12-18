@@ -19,6 +19,7 @@ import { getMenu, type Food } from "./menu";
 export type Routes = {
   Cart: undefined;
   Checkout: undefined;
+  Admin: undefined;
   Register: undefined;
   Discover: undefined;
   Menu: undefined;

@@ -21,7 +21,7 @@ export async function verify(ticket: Ticket, signal: AbortSignal): Promise<Sessi
   const profile = await response.json();
   if (typeof profile?.email !== "string" || !profile.email) throw new Error("Invalid profile response.");
   if (expiresAt <= Date.now()) return null;
-  return { email: profile.email, token, expiresAt };
+  return { ...(profile.role === "admin" ? {role:"admin"} : {}), email: profile.email, token, expiresAt };
 }
 
 export async function restore(vault: Vault, signal: AbortSignal) {

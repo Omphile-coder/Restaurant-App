@@ -6,7 +6,7 @@ export const emptyForm = {
 
 };
 export type Form = typeof emptyForm;
-export type Session = { email: string; token: string; expiresAt: number };
+export type Session = { role?: string; email: string; token: string; expiresAt: number };
 
 export function validate(form: Form, registering: boolean) {
   if (registering && (!form.name.trim() || !form.surname.trim())) return "Enter your first name and surname.";

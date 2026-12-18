@@ -14,6 +14,7 @@ export default function ProfileGate(props: Props) {
   if (status === "ready" && !session) return <Register {...props} />;
   return (
     <SafeAreaView style={styles.page}>
+      {session?.role === "admin" && <Pressable style={{padding:16}} onPress={()=>props.navigation.navigate("Admin")}><Text style={styles.retry}>Open admin dashboard</Text></Pressable>}
       {session ? <CustomerProfile token={session.token} /> : (
         <View style={[styles.content, { flex: 1 }]}>
           <Text style={styles.brand}>Loaf &amp; Purr</Text>
