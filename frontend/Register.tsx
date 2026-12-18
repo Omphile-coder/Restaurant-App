@@ -130,6 +130,7 @@ export default function Register({ navigation }: Props) {
         </ScrollView>
       </KeyboardAvoidingView>
       <BottomTabs current="Profile" select={tab => {
+        if (tab === "Cart") navigation.popTo("Cart");
         if (tab === "Discover") navigation.popTo("Discover");
         if (tab === "Menu") navigation.popTo("Menu");
       }} />

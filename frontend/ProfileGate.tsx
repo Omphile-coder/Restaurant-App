@@ -37,6 +37,7 @@ export default function ProfileGate(props: Props) {
         </View>
       )}
       <BottomTabs current="Profile" select={tab => {
+        if (tab === "Cart") props.navigation.popTo("Cart");
         if (tab === "Discover") props.navigation.popTo("Discover");
         if (tab === "Menu") props.navigation.popTo("Menu");
       }} />

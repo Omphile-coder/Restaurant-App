@@ -1,3 +1,4 @@
+import { Cart } from "./Shopping";
 import { AuthProvider } from "./AuthContext";
 import ProfileGate from "./ProfileGate";
 import { BottomTabs, Discover } from "./Discover";
@@ -16,10 +17,11 @@ import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { getMenu, type Food } from "./menu";
 
 export type Routes = {
+  Cart: undefined;
   Register: undefined;
   Discover: undefined;
   Menu: undefined;
-  FoodDetails: { id: number; from: "Discover" | "Menu" };
+  FoodDetails: { id: number; from: "Discover" | "Menu" | "Cart"; edit?: {lineId:number; quantity:number; optionIds:number[]} };
 };
 
 const Stack = createNativeStackNavigator<Routes>();
@@ -34,6 +36,7 @@ export default function App() {
           <Stack.Navigator initialRouteName="Discover" screenOptions={{ headerShown: false }}>
             <Stack.Screen name="Discover" component={BrowseScreen} />
             <Stack.Screen name="Menu" component={BrowseScreen} />
+            <Stack.Screen name="Cart" component={Cart} />
             <Stack.Screen name="Register" component={ProfileGate} />
             <Stack.Screen name="FoodDetails" component={FoodDetails} />
           </Stack.Navigator>
@@ -45,7 +48,8 @@ export default function App() {
 
 export function BrowseScreen({ route, navigation }: NativeStackScreenProps<Routes, "Discover" | "Menu">) {
   const discovering = route.name === "Discover";
-  function selectTab(tab: "Discover" | "Menu" | "Profile") {
+  function selectTab(tab: "Discover" | "Menu" | "Profile" | "Cart") {
+    if (tab === "Cart") return navigation.navigate("Cart");
     if (tab === "Profile") return navigation.navigate("Register");
     if (tab === "Menu") navigation.navigate("Menu");
     else navigation.popTo("Discover");

@@ -18,7 +18,7 @@ export function Discover({ openMenu, children }: DiscoverProps) {
         </Pressable>
       </View>
       <View style={styles.copy}>
-        <Text style={styles.kicker}>Order online &#183; Pickup or delivery</Text>
+        <Text style={styles.kicker}>Order online &#183; Delivery</Text>
         <Text accessibilityRole="header" style={styles.headline}>Good food, better company.</Text>
         <Text style={styles.body}>Fresh bakes, savoury bites and drinks from our little cat caf&#233;.</Text>
       </View>
@@ -33,18 +33,18 @@ export function Discover({ openMenu, children }: DiscoverProps) {
 }
 
 const tabs = ["Discover", "Menu", "Cart", "Profile"] as const;
-type BrowseTab = "Discover" | "Menu" | "Profile";
+type BrowseTab = "Discover" | "Menu" | "Profile" | "Cart";
 
 export function BottomTabs({ current, select }: { current: BrowseTab; select: (tab: BrowseTab) => void }) {
   return (
     <View style={styles.tabs}>
       {tabs.map(tab => {
         const selected = tab === current;
-        const disabled = tab === "Cart";
+
         return (
-          <Pressable key={tab} accessibilityRole="tab" accessibilityState={{ selected, disabled }}
-            disabled={disabled} style={styles.tabTarget}
-            onPress={() => { if (!disabled && !selected) select(tab); }}>
+          <Pressable key={tab} accessibilityRole="tab" accessibilityState={{ selected }}
+            style={styles.tabTarget}
+            onPress={() => { if (!selected) select(tab); }}>
             <Text style={[styles.tabText, selected && styles.currentTab]}>{tab}</Text>
           </Pressable>
         );
