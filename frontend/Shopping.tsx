@@ -31,6 +31,7 @@ export function Cart({ navigation }: NativeStackScreenProps<Routes, "Cart">) {
   const [basket, setBasket] = useState<Basket>();
   const [removeAll, confirm] = useState(false);
   const [stale, setStale] = useState<number>();
+  const [pending, setPending] = useState(false);
   const { run, notice, busy } = useAction();
   async function refresh() {
     setStale(undefined);
@@ -40,6 +41,10 @@ export function Cart({ navigation }: NativeStackScreenProps<Routes, "Cart">) {
       setBasket(undefined);
       setStale((e as { lineId?: number }).lineId);
       throw e;
+    }
+    if (token) {
+      const latest = await send("/payments/latest", token);
+      setPending(!!latest && !latest.orderId);
     }
   }
   useFocusEffect(
@@ -141,6 +146,9 @@ export function Cart({ navigation }: NativeStackScreenProps<Routes, "Cart">) {
               <Button primary label="Browse the menu" press={() => navigation.navigate("Menu")} />
             </>
           ))}
+        {pending && token && (
+          <Button label="Check last payment" press={() => navigation.navigate("Checkout")} />
+        )}
       </ScrollView>
       <BottomTabs
         current="Cart"
@@ -179,7 +187,14 @@ export function Checkout({ navigation }: NativeStackScreenProps<Routes, "Checkou
     } else report("Payment is pending. Check again after completing Paystack.");
   }
   useEffect(() => {
-    if (token) void run(() => preview());
+    if (token)
+      void run(async () => {
+        const latest = await send("/payments/latest", token);
+        if (latest && !latest.orderId && latest.url) {
+          setPayment(latest);
+          await verify(latest.reference);
+        } else await preview();
+      });
   }, [token]);
   useEffect(() => {
     if (!popup || !payment || !token || order) return;
@@ -233,6 +248,17 @@ export function Checkout({ navigation }: NativeStackScreenProps<Routes, "Checkou
         {notice}
         {!token ? (
           <Button label="Sign in" press={() => navigation.navigate("Register")} />
+        ) : order ? (
+          <>
+            <View style={s.card}>
+              <Text style={s.name}>
+                Order #{order.id} · {rand(order.totalCents)}
+              </Text>
+              <Text style={s.body}>Delivering to {order.address}</Text>
+            </View>
+            <Button primary label="View my orders" press={() => navigation.replace("Register")} />
+            <Button label="Back to Discover" press={() => navigation.popTo("Discover")} />
+          </>
         ) : (
           <>
             {payment ? (
@@ -255,6 +281,12 @@ export function Checkout({ navigation }: NativeStackScreenProps<Routes, "Checkou
                   </Text>
                 )}
                 <Text style={s.detail}>{payment.reference}</Text>
+                <Button
+                  primary
+                  disabled={busy}
+                  label="Check payment"
+                  press={() => run(() => verify(payment.reference))}
+                />
                 <Button
                   disabled={busy}
                   label="Return to Paystack"
