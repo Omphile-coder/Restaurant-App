@@ -119,12 +119,12 @@ export function Cart({ navigation }: NativeStackScreenProps<Routes, "Cart">) {
                 <Text style={s.name}>{rand(basket.totalCents)}</Text>
               </View>
               <Text style={s.detail}>Delivery is calculated at checkout.</Text>
-              {!token && <Button
+              <Button
                 primary
                 disabled={busy}
-                label="Sign in or register to checkout"
-                press={() => (navigation.navigate("Register"))}
-              />}
+                label={token ? "Checkout" : "Sign in or register to checkout"}
+                press={() => (token ? navigation.navigate("Checkout") : navigation.navigate("Register"))}
+              />
               <View style={s.filters}>
                 <Button
                   disabled={busy}
@@ -153,3 +153,55 @@ export function Cart({ navigation }: NativeStackScreenProps<Routes, "Cart">) {
   );
 }
 
+export function Checkout({ navigation }: NativeStackScreenProps<Routes, "Checkout">) {
+  const token = useAuth().session?.token;
+  const [review, setReview] = useState<Review>();
+  const [address, setAddress] = useState("");
+  const [order, setOrder] = useState<{ id: number; address: string; totalCents: number }>();
+  const { run, busy, notice, report } = useAction();
+  async function preview(value?: string) {
+    const result = await send("/cart/checkout", token, "POST", { address: value });
+    setReview(result);
+    setAddress(result.address);
+  }
+  useEffect(() => {
+    if (token) void run(() => preview());
+  }, [token]);
+  return (
+    <SafeAreaView style={s.page}>
+      <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
+        <Text style={s.brand}>Loaf &amp; Purr</Text>
+        <Text style={s.kicker}>{order ? "Payment confirmed" : "Secure checkout"}</Text>
+        <Text style={s.title}>{order ? "Order placed!" : "Checkout"}</Text>
+        {notice}
+        {!token ? (
+          <Button label="Sign in" press={() => navigation.navigate("Register")} />
+        ) : (
+          <>
+              review && (
+                <>
+                  <Field label="Delivery address" value={address} change={setAddress} />
+                  <View style={s.card}>
+                    {review.items.map((i) => (
+                      <View key={i.lineId} style={s.header}>
+                        <Text style={s.body}>
+                          {i.quantity} × {i.name}
+                        </Text>
+                        <Text style={s.body}>{rand(i.totalCents)}</Text>
+                      </View>
+                    ))}
+                    <Text style={s.detail}>Delivery · {rand(review.deliveryCents)}</Text>
+                    <View style={s.header}>
+                      <Text style={s.name}>Total</Text>
+                      <Text style={s.name}>{rand(review.totalCents)}</Text>
+                    </View>
+                  </View>
+                </>
+              )
+            <Button label="Back to cart" press={() => navigation.goBack()} />
+          </>
+        )}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}

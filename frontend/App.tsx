@@ -1,4 +1,4 @@
-import { Cart } from "./Shopping";
+import { Cart, Checkout } from "./Shopping";
 import { AuthProvider } from "./AuthContext";
 import ProfileGate from "./ProfileGate";
 import { BottomTabs, Discover } from "./Discover";
@@ -18,6 +18,7 @@ import { getMenu, type Food } from "./menu";
 
 export type Routes = {
   Cart: undefined;
+  Checkout: undefined;
   Register: undefined;
   Discover: undefined;
   Menu: undefined;
@@ -37,6 +38,7 @@ export default function App() {
             <Stack.Screen name="Discover" component={BrowseScreen} />
             <Stack.Screen name="Menu" component={BrowseScreen} />
             <Stack.Screen name="Cart" component={Cart} />
+            <Stack.Screen name="Checkout" component={Checkout} />
             <Stack.Screen name="Register" component={ProfileGate} />
             <Stack.Screen name="FoodDetails" component={FoodDetails} />
           </Stack.Navigator>
