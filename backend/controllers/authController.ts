@@ -19,21 +19,17 @@ export async function register(req: Request, res: Response) {
   const surname = text(body.surname);
   const contactNumber = text(body.contactNumber);
   const address = text(body.address);
-  const testCard = text(body.testCard);
   if (!name || !surname || !address || !/^\+?[0-9]{7,15}$/.test(contactNumber)) {
     return res.status(400).json({ error: "Provide name, surname, address and a contact number with 7 to 15 digits." });
   }
   if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return res.status(400).json({ error: "Provide a valid email." });
   }
-  if (!["demo-visa", "demo-mastercard"].includes(testCard)) {
-    return res.status(400).json({ error: "Choose demo-visa or demo-mastercard." });
-  }
   if (!validPassword(body.password)) {
     return res.status(400).json({ error: "Use at least 15 characters and at most 72 UTF-8 bytes." });
   }
   const passwordHash = await bcrypt.hash(body.password, 12);
-  const user = await createUser({ email, passwordHash, name, surname, contactNumber, address, testCard });
+  const user = await createUser({ email, passwordHash, name, surname, contactNumber, address });
   if (!user) return res.status(409).json({ error: "Email already registered." });
   res.status(201).json(user);
 }

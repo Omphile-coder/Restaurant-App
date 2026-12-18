@@ -12,11 +12,13 @@ export const restaurant: RequestHandler = async (_req, res) => {
 
 export const saveRestaurant: RequestHandler = async (req, res) => {
   const { name, address, phone, openingHours } = req.body ?? {};
+  const fee = req.body?.deliveryCents ?? 0;
+  if (!Number.isSafeInteger(fee) || fee < 0 || fee > 1000000) return res.status(400).json({error:"Invalid delivery fee."});
   const fields = [name, address, phone, openingHours];
   if (fields.some(v => typeof v !== "string" || !v.trim() || v.length > 250 || v.includes("\0"))) {
     return res.status(400).json({ error: "Provide name, address, phone and openingHours (1-250 characters each)." });
   }
-  res.json(await admin.saveRestaurant(name.trim(), address.trim(), phone.trim(), openingHours.trim()));
+  res.json(await admin.saveRestaurant(name.trim(), address.trim(), phone.trim(), openingHours.trim(), fee));
 };
 
 export const orders: RequestHandler = async (req, res) => {

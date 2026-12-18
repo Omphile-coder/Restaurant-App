@@ -39,7 +39,7 @@ async function price(line: carts.Line) {
   if (!menu) return { error: "Item unavailable." };
   const result = quote(menu, line.quantity, line.option_ids);
   if ("error" in result) return result;
-  return { ...result, name: menu.name };
+  return { ...result, name: menu.name, image: menu.image };
 }
 
 export const view: RequestHandler = async (_req, res) => {

@@ -34,9 +34,9 @@ test("registration, login, profiles and menu permissions", async () => {
     const email = "Customer@example.com";
     const password = randomUUID();
     const account = { email, password, name: "Test", surname: "Guest", contactNumber: "0123456789",
-      address: "Demo Street", testCard: "demo-visa", role: "admin" };
+      address: "Demo Street", role: "admin" };
     await request("POST", "/auth/register", 400, { ...account, password: "short" });
-    await request("POST", "/auth/register", 400, { ...account, testCard: "other" });
+    await request("POST", "/auth/register", 400, { ...account, email: "bad" });
     const user = await request("POST", "/auth/register", 201, account);
     assert.equal(user.role, "customer");
     assert.equal(user.email, email.toLowerCase());
@@ -69,7 +69,7 @@ test("registration, login, profiles and menu permissions", async () => {
     await client.query("ROLLBACK TO email_conflict");
     assert.deepEqual(await request("GET", "/auth/me", 200, undefined, token), moved);
     const edits = { name: "Jane", surname: "Guest2", contactNumber: "+27712345678",
-      testCard: "demo-mastercard", email: "NEW@example.com" };
+      email: "NEW@example.com" };
     const updated = await patch(edits);
     assert.deepEqual(updated, { ...moved, ...edits, email: "new@example.com" });
     assert.deepEqual(await request("GET", "/auth/me", 200, undefined, second.token), other);
@@ -125,6 +125,10 @@ test("registration, login, profiles and menu permissions", async () => {
     // Keep claim transactions inside the test transaction on this temporary connection.
     await client.query(readFileSync("database/orders.sql", "utf8")
       .replaceAll("CREATE TABLE IF NOT EXISTS", "CREATE TEMP TABLE IF NOT EXISTS"));
+    await client.query(readFileSync("database/admin.sql", "utf8")
+      .replaceAll("CREATE TABLE IF NOT EXISTS", "CREATE TEMP TABLE IF NOT EXISTS"));
+    await client.query(readFileSync("database/payments.sql", "utf8")
+      .replaceAll("CREATE TABLE IF NOT EXISTS", "CREATE TEMP TABLE IF NOT EXISTS"));
     pool.connect = async () => ({
       query: (sql, args) => client.query(({ "BEGIN ISOLATION LEVEL REPEATABLE READ": "SAVEPOINT claim_cart", BEGIN: "SAVEPOINT claim_cart",
         COMMIT: "RELEASE SAVEPOINT claim_cart", ROLLBACK: "ROLLBACK TO claim_cart" })[sql] || sql, args),
@@ -173,13 +177,13 @@ test("registration, login, profiles and menu permissions", async () => {
     await cart("DELETE", "", 204, customer);
     assert.deepEqual(await cart("GET", "", 200, customer), { items: [], totalCents: 0 });
     assert.equal(checkout.address, other.address);
-    assert.equal(checkout.testCard, other.testCard);
+
     await request("POST", "/orders", 401, {});
     await request("GET", "/orders", 401);
     await request("POST", "/orders", 400, { checkoutKey: "empty" }, second.token);
     await cart("POST", "/items", 201, customer, combo);
     await cart("POST", "/items", 201, customer, { itemId: Number(drink.split("/").pop()) });
-    const details = { address: "45 Example Lane", testCard: "demo-mastercard" };
+    const details = { address: "45 Example Lane" };
     await cart("POST", "/checkout", 400, customer, { address: " " });
     await cart("POST", "/checkout", 400, customer, { testCard: "other" });
     const preview = () => cart("POST", "/checkout", 200, customer, details);
@@ -194,16 +198,48 @@ test("registration, login, profiles and menu permissions", async () => {
     assert.equal(reviewed.totalCents, 21700);
     // Fail on the second line, after writing the header and first line.
     await client.query("ALTER TABLE order_items ADD CONSTRAINT fail_drink CHECK (name <> 'Lemonade')");
-    await submit(reviewed.checkoutKey, 500);
+    const originalFetch = global.fetch;
+    process.env.PAYSTACK_SECRET_KEY = "sk_test_localonly";
+    delete process.env.PAYSTACK_CALLBACK_URL;
+    let transaction;
+    global.fetch = async (url, options) => {
+      if (!String(url).startsWith("https://api.paystack.co/")) return originalFetch(url, options);
+      if (options.body) {
+        const body = JSON.parse(options.body);
+        transaction = {...body, customer:{email:body.email}, status:"pending", authorization_url:"https://checkout.paystack.com/local"};
+      }
+      return Response.json({status:true,data:transaction});
+    };
+    const payment = await submit(reviewed.checkoutKey, 201);
+    assert.equal(transaction.callback_url,url+"/payments/callback");
+    const verify = code => request("GET","/payments/"+payment.reference,code,undefined,second.token);
+    assert.equal((await verify(200)).status,"pending");
+    transaction.status = "success";
+    transaction.amount++;
+    await verify(409);
+    transaction.amount--;
+    await verify(500);
     assert.equal((await client.query("SELECT * FROM orders")).rowCount, 0);
     assert.equal((await client.query("SELECT * FROM order_items")).rowCount, 0);
     assert.equal((await cart("GET", "", 200, customer)).items.length, 2);
     await client.query("ALTER TABLE order_items DROP CONSTRAINT fail_drink");
-    const order = await submit(reviewed.checkoutKey, 201);
+    const returned = await fetch(transaction.callback_url+"?reference="+payment.reference);
+    assert.equal(returned.status,200);
+    assert.match(await returned.text(),/Payment confirmed/);
+    const paid = await verify(200);
+    assert.deepEqual(await verify(200),paid);
+    const event = JSON.stringify({event:"charge.success",data:{reference:payment.reference}});
+    const webhook = signature => fetch(url+"/payments/webhook",{method:"POST",body:event,
+      headers:{"Content-Type":"application/json","x-paystack-signature":signature}});
+    assert.equal((await webhook("bad")).status,401);
+    const signature = require("node:crypto").createHmac("sha512","sk_test_localonly").update(event).digest("hex");
+    assert.equal((await webhook(signature)).status,200);
+    global.fetch = originalFetch;
+    const order = await request("GET","/orders/"+paid.orderId,200,undefined,second.token);
     assert.equal(order.status, "placed");
     assert.equal(order.totalCents, 21700);
     assert.equal(order.address, details.address);
-    assert.equal(order.testCard, details.testCard);
+
     assert.equal((await cart("GET", "", 200, customer)).items.length, 0);
     await submit(reviewed.checkoutKey, 400);
     assert.deepEqual(await request("GET", "/auth/me", 200, undefined, second.token), other);
@@ -216,13 +252,11 @@ test("registration, login, profiles and menu permissions", async () => {
     assert.equal(receipt.items[0].choices.length, 2);
     assert.deepEqual(await request("GET", "/orders", 200, undefined, second.token), [receipt]);
 
-    await client.query(readFileSync("database/admin.sql", "utf8")
-      .replaceAll("CREATE TABLE IF NOT EXISTS", "CREATE TEMP TABLE IF NOT EXISTS"));
     const getAdmin = path => request("GET", "/admin/" + path, 200, undefined, token);
     await request("GET", "/admin/dashboard", 401);
     await request("GET", "/admin/dashboard", 403, undefined, second.token);
     assert.equal(await getAdmin("restaurant"), null);
-    const profile = { name: "Kitchen", address: "Main Road", phone: "0123456789", openingHours: "9-5" };
+    const profile = { name: "Kitchen", address: "Main Road", phone: "0123456789", openingHours: "9-5", deliveryCents: 0 };
     const save = (body, code = 200) => request("PUT", "/admin/restaurant", code, body, token);
     await save({ ...profile, name: " " }, 400);
     assert.deepEqual(await save(profile), profile);
@@ -243,7 +277,7 @@ test("registration, login, profiles and menu permissions", async () => {
       assert.equal((await change(status)).status, status);
     }
     await change("cancelled", 409);
-    const extra = await client.query("INSERT INTO orders (user_id,address,test_card,total_cents) SELECT user_id,address,test_card,total_cents FROM orders RETURNING id");
+    const extra = await client.query("INSERT INTO orders (user_id,address,total_cents) SELECT user_id,address,total_cents FROM orders RETURNING id");
     await request("PATCH", "/admin/orders/" + extra.rows[0].id + "/status", 200, { status: "cancelled" }, token);
     const stats = await getAdmin("dashboard");
     assert.equal(stats.customers, 1);

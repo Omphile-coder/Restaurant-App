@@ -1,5 +1,6 @@
 import { app } from "./app";
 
-app.listen(3000, "127.0.0.1", () => {
-  console.log("Open http://127.0.0.1:3000/menu");
+const port = Number(process.env.PORT || 3000);
+app.listen(port, process.env.HOST || "0.0.0.0", () => {
+  console.log("Restaurant API listening on port " + port);
 });

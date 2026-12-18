@@ -8,20 +8,19 @@ type Registration = {
   surname: string;
   contactNumber: string;
   address: string;
-  testCard: string;
 };
 
 const profile = `id, email, name, surname, contact_number AS "contactNumber",
-                 address, test_card AS "testCard", role`;
+                 address, role`;
 
 export async function createUser(user: Registration) {
   const result = await pool.query(
-    `INSERT INTO users (email, password_hash, name, surname, contact_number, address, test_card)
-     VALUES ($1, $2, $3, $4, $5, $6, $7)
+    `INSERT INTO users (email, password_hash, name, surname, contact_number, address)
+     VALUES ($1, $2, $3, $4, $5, $6)
      ON CONFLICT (email) DO NOTHING
      RETURNING ${profile}`,
     [user.email, user.passwordHash, user.name, user.surname,
-     user.contactNumber, user.address, user.testCard]
+     user.contactNumber, user.address]
   );
   return result.rows[0];
 }
@@ -45,12 +44,11 @@ export async function updateProfile(id: number, changes: ProfileChanges) {
          surname = COALESCE($2, surname),
          email = COALESCE($3, email),
          contact_number = COALESCE($4, contact_number),
-         address = COALESCE($5, address),
-         test_card = COALESCE($6, test_card)
-     WHERE id = $7
+         address = COALESCE($5, address)
+     WHERE id = $6
      RETURNING ${profile}`,
     [changes.name, changes.surname, changes.email, changes.contactNumber,
-     changes.address, changes.testCard, id]
+     changes.address, id]
   );
   return result.rows[0];
 }

@@ -1,4 +1,4 @@
-const fields = ["name", "surname", "email", "contactNumber", "address", "testCard"] as const;
+const fields = ["name", "surname", "email", "contactNumber", "address"] as const;
 type Field = typeof fields[number];
 export type ProfileChanges = Partial<Record<Field, string>>;
 
@@ -26,9 +26,6 @@ export function parseChanges(body: unknown): ProfileChanges | string {
   }
   if (changes.contactNumber && !/^\+?[0-9]{7,15}$/.test(changes.contactNumber)) {
     return "Use 7 to 15 digits with an optional leading +.";
-  }
-  if (changes.testCard && !["demo-visa", "demo-mastercard"].includes(changes.testCard)) {
-    return "Choose demo-visa or demo-mastercard.";
   }
   return changes;
 }

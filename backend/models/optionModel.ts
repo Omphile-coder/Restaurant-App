@@ -3,11 +3,11 @@ import { pool } from "../config/db";
 
 type Choice = { id: number; name: string; extraCents: number };
 type Group = { id: number; name: string; minimum: number; maximum: number; options: Choice[] };
-export type OptionMenu = { id: number; name: string; baseCents: number; groups: Group[] };
+export type OptionMenu = { id: number; name: string; image: string; baseCents: number; groups: Group[] };
 
 export async function findOptions(id: number, db: Pick<PoolClient, "query"> = pool): Promise<OptionMenu | undefined> {
   const result = await db.query<OptionMenu>(
-    `SELECT m.id, m.name, (m.price * 100)::float8 AS "baseCents",
+    `SELECT m.id, m.name, m.image, (m.price * 100)::float8 AS "baseCents",
        COALESCE(json_agg(g ORDER BY g.id) FILTER (WHERE g.id IS NOT NULL), '[]') AS groups
      FROM menu_items m
      LEFT JOIN (
