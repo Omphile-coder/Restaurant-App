@@ -119,6 +119,12 @@ export function Cart({ navigation }: NativeStackScreenProps<Routes, "Cart">) {
                 <Text style={s.name}>{rand(basket.totalCents)}</Text>
               </View>
               <Text style={s.detail}>Delivery is calculated at checkout.</Text>
+              {!token && <Button
+                primary
+                disabled={busy}
+                label="Sign in or register to checkout"
+                press={() => (navigation.navigate("Register"))}
+              />}
               <View style={s.filters}>
                 <Button
                   disabled={busy}
