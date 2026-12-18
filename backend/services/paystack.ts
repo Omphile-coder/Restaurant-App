@@ -118,6 +118,12 @@ export async function confirm(ref: string, owner?: number) {
   const db = await pool.connect();
   try {
     await db.query("BEGIN");
+    const locked = (await db.query("SELECT order_id FROM payments WHERE reference=$1 FOR UPDATE", [ref]))
+      .rows[0];
+    if (locked.order_id) {
+      await db.query("COMMIT");
+      return { orderId: locked.order_id };
+    }
     const orderId = (
       await db.query(
         "INSERT INTO orders(user_id,address,total_cents,delivery_cents) VALUES($1,$2,$3,$4) RETURNING id",
