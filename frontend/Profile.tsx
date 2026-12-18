@@ -33,7 +33,7 @@ function useCustomerData<T>(path: "/auth/me" | "/orders", token: string) {
 }
 
 export default function CustomerProfile({ token }: { token: string }) {
-  const { signOut } = useAuth();
+  const { signOut, updateEmail } = useAuth();
   const { data: saved, setData, failed, retry } = useCustomerData<Profile>("/auth/me", token);
   const [edits, setEdits] = useState<Partial<Profile>>({});
   const draft = saved && { ...saved, ...edits };
@@ -65,6 +65,7 @@ export default function CustomerProfile({ token }: { token: string }) {
       if (controller.signal.aborted) return;
       setData(updated);
       setEdits({});
+      updateEmail(token, updated.email);
       setMessage("Profile updated.");
     } catch (error) {
       if (error instanceof SessionEnded) return void signOut();

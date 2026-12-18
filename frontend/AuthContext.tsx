@@ -10,6 +10,7 @@ type Auth = {
   status: Status;
   signIn: (candidate: Session, signal: AbortSignal) => Promise<void>;
   signOut: () => Promise<void>;
+  updateEmail: (token: string, email: string) => void;
   retry: () => void;
 };
 
@@ -88,12 +89,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [session]);
 
+  function updateEmail(token: string, email: string) {
+    setSession(old => old && old.token === token && old.email !== email ? { ...old, email } : old);
+  }
+
   function retry() {
     setStatus("checking");
     setAttempt(n => n + 1);
   }
   return (
-    <Context.Provider value={{ session, status, signIn, signOut, retry }}>
+    <Context.Provider value={{ session, status, signIn, signOut, updateEmail, retry }}>
       {children}
     </Context.Provider>
   );
