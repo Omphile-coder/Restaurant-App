@@ -2,6 +2,7 @@ import { Router, raw } from "express";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { requireUser } from "../middleware/auth";
 import { confirm } from "../services/paystack";
+import { pool } from "../config/db";
 
 const router = Router();
 const valid = (v: unknown): v is string => typeof v === "string" && /^lp-[a-f0-9-]{36}$/.test(v);
@@ -28,6 +29,14 @@ router.get("/callback", async (req, res) => {
     <title>Loaf &amp; Purr</title><h1>${message}</h1>
     <p>You can close this window and return to Loaf &amp; Purr.</p>
     <script>window.close()</script>`);
+});
+router.get("/latest", requireUser, async (_req, res) => {
+  const result = await pool.query(
+    "SELECT reference, payment_url AS url, snapshot->>'address' AS address, (snapshot->>'totalCents')::float8 AS amount, order_id AS \"orderId\" FROM payments WHERE user_id=$1 AND checkout_key<>reference AND payment_url IS NOT NULL ORDER BY created_at DESC LIMIT 1",
+    [res.locals.user.id],
+  );
+  const payment = result.rows[0];
+  res.json(payment?.orderId ? { orderId: payment.orderId } : (payment ?? null));
 });
 router.get("/:ref", requireUser, async (req, res) => {
   if (!valid(req.params.ref)) return res.sendStatus(400);
