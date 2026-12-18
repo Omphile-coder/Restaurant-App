@@ -25,7 +25,7 @@ export function changes(saved: Profile, draft: Profile) {
     }
     if (value !== saved[key]) patch[key] = value;
   }
-  if (draft.testCard !== saved.testCard) patch.testCard = draft.testCard;
+
   return patch;
 }
 

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import { cards } from "./account";
+
 import { useAuth } from "./AuthContext";
 import { changes, fields, request, SessionEnded, type Order, type Profile } from "./profileApi";
 import { styles } from "./theme";
@@ -39,7 +39,7 @@ export default function CustomerProfile({ token }: { token: string }) {
   const draft = saved && { ...saved, ...edits };
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const [choosing, setChoosing] = useState(false);
+
   const saving = useRef<AbortController | null>(null);
   useEffect(() => () => saving.current?.abort(), []);
 
@@ -107,19 +107,7 @@ export default function CustomerProfile({ token }: { token: string }) {
                 </View>
               ))}
               <View style={form.field}>
-                <Text style={styles.chipText}>Card details</Text>
-                <Pressable accessibilityRole="button" accessibilityState={{ expanded: choosing }} disabled={busy}
-                  style={[form.inputRow, s.cardChoice]} onPress={() => setChoosing(v => !v)}>
-                  <Text style={styles.body}>{cards[draft.testCard]} &#183; CHANGE</Text>
-                </Pressable>
-                {choosing && <View style={styles.filters}>
-                  {(Object.keys(cards) as Profile["testCard"][]).map(id => (
-                    <Pressable key={id} accessibilityRole="radio" accessibilityState={{ checked: draft.testCard === id }}
-                      style={styles.chip} disabled={busy} onPress={() => { edit("testCard", id); setChoosing(false); }}>
-                      <Text style={styles.chipText}>{cards[id]}</Text>
-                    </Pressable>
-                  ))}
-                </View>}
+                <Text style={styles.body}>Choose your payment method on Paystack at checkout.</Text>
               </View>
             </View>
             <Pressable accessibilityRole="button" disabled={busy} onPress={save} style={form.primary}>

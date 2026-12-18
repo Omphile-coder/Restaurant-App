@@ -19,14 +19,14 @@ function setup(status = 200) {
 }
 
 const saved = { name: "Alex", surname: "Morgan", email: "alex@example.com",
-  contactNumber: "0123456789", address: "Test Road", testCard: "demo-visa" };
+  contactNumber: "0123456789", address: "Test Road" };
 
 test("only changed editable values enter the patch", () => {
   const { changes } = setup();
   assert.deepEqual(changes(saved, { ...saved, role: "admin", id: 2, name: " Alex " }), {});
   assert.deepEqual(changes(saved, { ...saved, email: " NEW@example.com ", contactNumber: "+27 72 000 0001",
-    address: "New Road", testCard: "demo-mastercard" }),
-    { email: "new@example.com", contactNumber: "+27720000001", address: "New Road", testCard: "demo-mastercard" });
+    address: "New Road" }),
+    { email: "new@example.com", contactNumber: "+27720000001", address: "New Road" });
 });
 
 test("reject blank names, addresses, malformed emails and phone numbers", () => {

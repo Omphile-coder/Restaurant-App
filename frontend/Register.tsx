@@ -4,7 +4,7 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput,
 import { SafeAreaView } from "react-native-safe-area-context";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { Routes } from "./App";
-import { cards, emptyForm, submitAccount, validate, type Form } from "./account";
+import { emptyForm, submitAccount, validate, type Form } from "./account";
 import { useAuth } from "./AuthContext";
 import { BottomTabs } from "./Discover";
 import { styles } from "./theme";
@@ -101,23 +101,6 @@ export default function Register({ navigation }: Props) {
               </View>
             );
           })}
-          {registering && (
-            <View style={styles.copy}>
-              <Text style={styles.chipText}>Test card</Text>
-              <View style={styles.filters}>
-                {(Object.keys(cards) as Form["testCard"][]).map(id => {
-                  const selected = form.testCard === id;
-                  return (
-                    <Pressable key={id} accessibilityRole="radio" accessibilityState={{ checked: selected }} disabled={busy}
-                      style={[styles.chip, selected && styles.selected]} onPress={() => setForm(old => ({ ...old, testCard: id }))}>
-                      <Text style={[styles.chipText, selected && styles.activeText]}>{cards[id]}</Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-              <Text style={styles.detail}>Demo cards only. No real payment details are needed.</Text>
-            </View>
-          )}
           {!!message && <Text accessibilityRole="alert" style={styles.body}>{message}</Text>}
           <Pressable accessibilityRole="button" disabled={busy} onPress={submit} style={s.primary}>
             <Text style={s.buttonText}>{busy ? "Please wait..." : title}</Text>
