@@ -31,3 +31,58 @@ function useCustomerData<T>(path: "/auth/me" | "/orders", token: string) {
   }, [path, token, attempt]);
   return { data, setData, failed, retry: () => setAttempt(n => n + 1) };
 }
+
+export default function CustomerProfile({ token }: { token: string }) {
+  const { signOut } = useAuth();
+  const { data: saved, setData, failed, retry } = useCustomerData<Profile>("/auth/me", token);
+  const [edits, setEdits] = useState<Partial<Profile>>({});
+  const draft = saved && { ...saved, ...edits };
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [choosing, setChoosing] = useState(false);
+  const saving = useRef<AbortController | null>(null);
+  useEffect(() => () => saving.current?.abort(), []);
+
+  function edit<K extends keyof Profile>(key: K, value: Profile[K]) {
+    setEdits(old => ({ ...old, [key]: value }));
+    setMessage("");
+  }
+
+  return (
+    <KeyboardAvoidingView style={styles.page} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
+        <View style={styles.header}>
+          <Text style={styles.brand}>Loaf &amp; Purr</Text>
+          <Text style={styles.action}>SIGNED IN</Text>
+        </View>
+        <View style={styles.copy}>
+          <Text style={styles.kicker}>Account details</Text>
+          <Text accessibilityRole="header" style={styles.headline}>Your corner</Text>
+          <Text style={styles.detail}>Only registered users can access this screen.</Text>
+        </View>
+        {draft ? (
+          <>
+          </>
+        ) : failed ? (
+          <Pressable accessibilityRole="button" onPress={retry}>
+            <Text style={styles.retry}>Could not load your profile. Try again</Text>
+          </Pressable>
+        ) : <ActivityIndicator accessibilityLabel="Loading profile" color="#2348BF" />}
+        {!!message && <Text accessibilityRole="alert" style={styles.body}>{message}</Text>}
+        <Pressable accessibilityRole="button" onPress={signOut}>
+          <Text style={styles.retry}>Sign out</Text>
+        </Pressable>
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}
+
+const s = StyleSheet.create({
+  content: { paddingHorizontal: 24, paddingVertical: 23, gap: 19 },
+  fields: { gap: 13 },
+  cardChoice: { minHeight: 46 },
+  history: { gap: 11 },
+  heading: { fontFamily: "Cormorant", fontSize: 31, color: "#1D2436" },
+  order: { paddingHorizontal: 18, paddingVertical: 16, gap: 9, borderRadius: 15 },
+  number: { fontFamily: "Cormorant", fontSize: 19, color: "#1D2436" },
+});
