@@ -75,6 +75,21 @@ export default function CustomerProfile({ token }: { token: string }) {
                   </View>
                 </View>
               ))}
+              <View style={form.field}>
+                <Text style={styles.chipText}>Card details</Text>
+                <Pressable accessibilityRole="button" accessibilityState={{ expanded: choosing }} disabled={busy}
+                  style={[form.inputRow, s.cardChoice]} onPress={() => setChoosing(v => !v)}>
+                  <Text style={styles.body}>{cards[draft.testCard]} &#183; CHANGE</Text>
+                </Pressable>
+                {choosing && <View style={styles.filters}>
+                  {(Object.keys(cards) as Profile["testCard"][]).map(id => (
+                    <Pressable key={id} accessibilityRole="radio" accessibilityState={{ checked: draft.testCard === id }}
+                      style={styles.chip} disabled={busy} onPress={() => { edit("testCard", id); setChoosing(false); }}>
+                      <Text style={styles.chipText}>{cards[id]}</Text>
+                    </Pressable>
+                  ))}
+                </View>}
+              </View>
             </View>
           </>
         ) : failed ? (
