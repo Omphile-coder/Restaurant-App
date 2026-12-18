@@ -1,5 +1,6 @@
 import type { RequestHandler } from "express";
 import * as orders from "../models/orderModel";
+import { start } from "../services/paystack";
 import { delivery } from "../utils/checkout";
 import { parseId } from "../utils/menuValidation";
 
@@ -16,7 +17,16 @@ export const place: RequestHandler = async (req, res) => {
   if (typeof key !== "string" || !key) {
     return res.status(400).json({ error: "Preview checkout first." });
   }
-  const order = await orders.checkout(user.id, details, key);
+  const local = req.socket.localAddress?.replace(/^::ffff:/, "");
+  const devCallback =
+    process.env.NODE_ENV !== "production" && local && req.socket.localPort
+      ? "http://" +
+        (local.includes(":") ? "[" + local + "]" : local) +
+        ":" +
+        req.socket.localPort +
+        "/payments/callback"
+      : undefined;
+  const order = await start(user, details, key, devCallback);
   res.status(201).json(order);
 };
 
