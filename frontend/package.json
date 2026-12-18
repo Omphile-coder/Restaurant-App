@@ -7,7 +7,7 @@
     "start": "expo start",
     "android": "expo start --android",
     "check": "tsc --noEmit",
-    "test": "node --test tests/session.test.cjs"
+    "test": "node --test tests/session.test.cjs tests/profile.test.cjs"
   },
   "dependencies": {
     "@expo-google-fonts/cormorant-garamond": "^0.4.1",
