@@ -16,3 +16,12 @@ export const vault: Vault = {
     if (native) await SecureStore.deleteItemAsync(key);
   },
 };
+
+const guestKey = "restaurant.guestCart.v1";
+let webGuest: string | null = null;
+
+export const guestVault: Vault = {
+  read: async () => webGuest,
+  write: async value => { webGuest = value; },
+  clear: async () => { webGuest = null; },
+};

@@ -1,3 +1,4 @@
+import CustomiseFood from "./CustomiseFood";
 import FoodImage from "./FoodImage";
 import { styles } from "./theme";
 import { useEffect, useState } from "react";
@@ -57,7 +58,7 @@ export default function FoodDetails({ route, navigation }: Props) {
             <Text style={styles.kicker}>{result.category} &#183; Made fresh</Text>
             <Text accessibilityRole="header" style={styles.title}>{result.name}</Text>
             <Text style={styles.body}>{result.description}</Text>
-            <Text style={[styles.price, { fontSize: 28 }]}>R{result.price.toFixed(2)}</Text>
+            <CustomiseFood done={()=>navigation.goBack()} key={result.id} id={result.id} />
           </View>
         )}
       </ScrollView>

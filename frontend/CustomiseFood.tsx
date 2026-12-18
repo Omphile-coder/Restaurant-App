@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { useAuth } from "./AuthContext";
+import { addItem, CartSessionEnded } from "./cartApi";
 import { chosen, defaults, loadOptions, quote, rand, toggle, type Options } from "./customisation";
 import { styles } from "./theme";
 import { formStyles } from "./formStyles";
@@ -36,12 +38,14 @@ export default function CustomiseFood({ id, ...actions }: Actions & { id: number
 }
 
 function Picker({ menu, edit, done }: Actions & { menu: Options }) {
+  const { session, status, signOut } = useAuth();
   const [ids, setIds] = useState(() => edit?.optionIds ?? defaults(menu.groups));
   const [quantity, setQuantity] = useState(edit?.quantity ?? 1);
   const [attempt, setAttempt] = useState(0);
   const [price, setPrice] = useState<{ key: string; cents: number | null } | null>(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const pending = useRef<AbortController | null>(null);
   const missing = menu.groups.find(g => chosen(g, ids).length < g.minimum);
   const key = JSON.stringify([menu.id, quantity, ids, attempt]);
   const total = price?.key === key ? price.cents : undefined;
@@ -65,6 +69,32 @@ function Picker({ menu, edit, done }: Actions & { menu: Options }) {
       controller.abort();
     };
   }, [menu.id, quantity, ids, missing, key]);
+  useEffect(() => () => pending.current?.abort(), []);
+
+  async function add() {
+    if (pending.current || total == null || missing || status !== "ready") return;
+    const controller = new AbortController();
+    pending.current = controller;
+    setBusy(true);
+    setMessage("");
+    const timeout = setTimeout(() => controller.abort(), 15000);
+    try {
+      await addItem({ itemId: menu.id, quantity, optionIds: ids }, session?.token, controller.signal, edit?.lineId);
+      if (!controller.signal.aborted) done();
+    } catch (error) {
+      if (error instanceof CartSessionEnded) {
+        await signOut();
+        setMessage("Session expired. Sign in again.");
+      } else if (controller.signal.aborted || error instanceof TypeError) {
+        setMessage("Could not confirm the addition. Check your cart before retrying.");
+      } else setMessage(error instanceof Error ? error.message : "Could not add item.");
+    } finally {
+      pending.current = null;
+      clearTimeout(timeout);
+      setBusy(false);
+    }
+  }
+
   return (
     <View style={s.stack}>
       <Text style={[styles.price, s.base]}>{rand(menu.baseCents)}</Text>
@@ -118,6 +148,11 @@ function Picker({ menu, edit, done }: Actions & { menu: Options }) {
         total === null ? <Pressable accessibilityRole="button" onPress={() => setAttempt(n => n + 1)}>
           <Text style={styles.retry}>Price unavailable. Try again</Text>
         </Pressable> : total === undefined ? <ActivityIndicator accessibilityLabel="Updating price" /> : null}
+      {status !== "ready" && <Text style={styles.body}>Check your session in Profile before adding food.</Text>}
+      <Pressable accessibilityRole="button" disabled={busy || total == null || !!missing || status !== "ready"}
+        onPress={add} style={[formStyles.primary, (busy || total == null || status !== "ready") && s.dim]}>
+        <Text style={formStyles.buttonText}>{busy ? "Saving..." : edit ? "Update cart" : total == null ? "Add to cart" : "Add to cart \u00B7 " + rand(total)}</Text>
+      </Pressable>
       {!!message && <Text accessibilityRole="alert" style={styles.body}>{message}</Text>}
     </View>
   );
