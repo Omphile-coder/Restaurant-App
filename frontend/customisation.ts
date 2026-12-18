@@ -1,3 +1,4 @@
+import { api } from "./api";
 export type Choice = { id: number; name: string; extraCents: number };
 export type Group = { id: number; name: string; minimum: number; maximum: number; options: Choice[] };
 export type Options = { id: number; baseCents: number; groups: Group[] };
@@ -26,4 +27,23 @@ export function toggle(group: Group, ids: number[], id: number) {
 
 export function rand(cents: number) {
   return "R" + (cents / 100).toFixed(2);
+}
+
+export async function loadOptions(id: number, signal: AbortSignal): Promise<Options> {
+  const response = await fetch(api + "/menu/" + id + "/options", { signal });
+  if (!response.ok) throw new Error("Could not load options.");
+  return response.json();
+}
+
+export async function quote(selection: Selection, signal: AbortSignal): Promise<number> {
+  const { itemId, quantity, optionIds } = selection;
+  const response = await fetch(api + "/menu/" + itemId + "/quote", {
+    method: "POST", signal,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ quantity, optionIds }),
+  });
+  if (!response.ok) throw new Error("Could not confirm this price.");
+  const result = await response.json();
+  if (!Number.isSafeInteger(result.totalCents) || result.totalCents < 0) throw new Error("Invalid total.");
+  return result.totalCents;
 }
