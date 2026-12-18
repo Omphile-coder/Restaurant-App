@@ -1,4 +1,5 @@
 import { Cart, Checkout } from "./Shopping";
+import Admin from "./Admin";
 import { AuthProvider } from "./AuthContext";
 import ProfileGate from "./ProfileGate";
 import { BottomTabs, Discover } from "./Discover";
@@ -40,6 +41,7 @@ export default function App() {
             <Stack.Screen name="Menu" component={BrowseScreen} />
             <Stack.Screen name="Cart" component={Cart} />
             <Stack.Screen name="Checkout" component={Checkout} />
+            <Stack.Screen name="Admin" component={Admin} />
             <Stack.Screen name="Register" component={ProfileGate} />
             <Stack.Screen name="FoodDetails" component={FoodDetails} />
           </Stack.Navigator>
