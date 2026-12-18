@@ -48,6 +48,36 @@ export default function CustomerProfile({ token }: { token: string }) {
     setMessage("");
   }
 
+  async function save() {
+    if (!saved || !draft || saving.current) return;
+    const controller = new AbortController();
+    saving.current = controller;
+    const timer = setTimeout(() => controller.abort(), 15000);
+    try {
+      const patch = changes(saved, draft);
+      if (!Object.keys(patch).length) {
+        setEdits({});
+        return setMessage("No changes to save.");
+      }
+      setBusy(true);
+      setMessage("");
+      const updated = await request<Profile>("/auth/me", token, controller.signal, patch);
+      if (controller.signal.aborted) return;
+      setData(updated);
+      setEdits({});
+
+    } catch (error) {
+      if (error instanceof SessionEnded) return void signOut();
+      if (controller.signal.aborted) setMessage("Save timed out. Reopen Profile to check your details.");
+      else if (error instanceof TypeError) setMessage("Check your connection and try again.");
+      else setMessage("Could not save changes.");
+    } finally {
+      clearTimeout(timer);
+      saving.current = null;
+      setBusy(false);
+    }
+  }
+
   return (
     <KeyboardAvoidingView style={styles.page} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
@@ -91,6 +121,9 @@ export default function CustomerProfile({ token }: { token: string }) {
                 </View>}
               </View>
             </View>
+            <Pressable accessibilityRole="button" disabled={busy} onPress={save} style={form.primary}>
+              <Text style={form.buttonText}>{busy ? "Saving..." : "Save changes"}</Text>
+            </Pressable>
           </>
         ) : failed ? (
           <Pressable accessibilityRole="button" onPress={retry}>
