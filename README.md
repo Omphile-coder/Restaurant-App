@@ -1,6 +1,8 @@
 # Restaurant App
 
-A React Native restaurant project in progress. The TypeScript and Express backend serves a menu from PostgreSQL. The Expo frontend displays the menu and individual dishes.
+Loaf & Purr is a React Native restaurant app built with Expo, TypeScript, Express, PostgreSQL and Paystack. Customers customise dishes, keep guest carts when signing in and view receipts. Staff manage food, deliveries and sales.
+
+[View the Figma design](https://www.figma.com/design/NbD3OxMpt4OEMmQNA3q4It/Loaf---Purr-%E2%80%94-Mobile-Concept?node-id=0-1)
 
 ## Run the backend
 
@@ -32,12 +34,12 @@ Open [the menu](http://127.0.0.1:3000/menu) on the same computer. GET /menu retu
 
 ## Authentication
 
-Run npm test from backend after database setup. The tests use temporary tables in a transaction. The API listens on loopback for local development.
+Run npm test from backend after database setup. The tests use temporary tables in a transaction. The API listens on port 3000 on all interfaces for local phone testing. Use a trusted network or set HOST=127.0.0.1 for computer-only access. Use HTTPS in production.
 
-- POST /auth/register accepts name, surname, email, password, address, contactNumber (7 to 15 digits, optional leading +) and testCard (demo-visa or demo-mastercard). Use fictional data only. Passwords require 15 or more characters and at most 72 UTF-8 bytes.
+- POST /auth/register accepts name, surname, email, password, address, contactNumber (7 to 15 digits, optional leading +). Passwords require 15 or more characters and at most 72 UTF-8 bytes.
 - POST /auth/login accepts email and password. It returns a bearer token valid for 15 minutes. The two POST routes share a limit of 20 attempts per IP every 15 minutes in this process.
 - GET /auth/me requires the Authorization header with Bearer followed by a space and the token.
-- PATCH /auth/me uses the same bearer token. Send one or more of name, surname, email, contactNumber, address and testCard. Omitted fields stay unchanged. Use the updated email at the next login.
+- PATCH /auth/me uses the same bearer token. Send one or more of name, surname, email, contactNumber, address. Omitted fields stay unchanged. Use the updated email at the next login.
 - GET /menu and GET /menu/:id remain public. Creating, editing and deleting items require an authenticated admin. Registration always creates customers. A trusted database operator must grant admin access separately.
 
 ## Food customisation
@@ -61,15 +63,22 @@ The API recalculates totals from the menu. A stale selection can return 409 with
 
 ## Checkout and order history
 
-Run npm run db:setup on a fresh development database. Each request below needs the customer's bearer token. Use fictional addresses and demo cards only. No payment is processed.
+Set PAYSTACK_SECRET_KEY privately in backend/.env for a Paystack account enabled for ZAR. Keep it out of Expo and Git. Local development with a test key automatically uses the API connection address for /payments/callback. In production set PAYSTACK_CALLBACK_URL to the public HTTPS API origin followed by /payments/callback. Configure the [Paystack webhook](https://paystack.com/docs/payments/webhooks/) at the same origin with /payments/webhook. Restart the backend. A live key can move real money. Without a key the server returns 503 and keeps the cart intact.
 
-1. POST /cart/checkout previews a nonempty cart. Send an empty object for saved defaults or supply address and/or testCard (demo-visa or demo-mastercard) for this order only.
-2. Display the items, totalCents, address and testCard. After customer confirmation send POST /orders with checkoutKey, address and testCard from the preview. A 409 means the customer must review a fresh preview. A successful 201 saves the receipt and removes the purchased lines.
-3. GET /orders lists the signed-in customer's orders, newest first. GET /orders/:id returns a single receipt. After a network interruption check order history before retrying.
+1. POST /cart/checkout previews the signed-in customer's cart, delivery fee and address. Send an empty object for the saved address or supply an address for this order.
+2. POST /orders accepts the reviewed address and checkoutKey. The server recalculates the price and returns a [Paystack checkout link](https://paystack.com/docs/payments/accept-payments/). Card selection happens on Paystack. Registration and Profile never collect card numbers.
+3. After payment, the mobile checkout closes on redirect. On web the callback closes the payment window. The app automatically checks payment status. If interrupted, return to Checkout and use Check payment. GET /payments/:reference, the callback and signed webhooks all [verify the payment](https://paystack.com/docs/payments/verify-payments/) before saving one order. Check the cart for a pending payment after restarting.
+4. GET /orders lists the signed-in customer's orders, newest first. GET /orders/:id returns a single receipt. After a network interruption check order history before retrying.
 
 ## Admin dashboard
 
-Run the backend database setup before first use. Send an existing admin's bearer token on every request. Guests receive 401 and customers receive 403. Registration never grants admin access.
+Run the backend database setup before first use. Send an existing admin's bearer token on every request. Guests receive 401 and customers receive 403. Registration never grants admin access. A trusted database operator can grant the role to a verified staff account in Neon. Replace the placeholder below with that account's email, then sign in again and open the admin dashboard from Profile.
+
+~~~sql
+UPDATE users SET role = 'admin' WHERE email = 'staff@example.invalid' RETURNING id;
+~~~
+
+Restaurant settings include a delivery fee in rand, initially zero. The API stores deliveryCents. Use Menu to add or edit dishes in existing categories. Admin photo uploads accept JPEG, PNG and WebP up to 5 MB. Mount persistent storage for backend/public/food when deploying.
 
 | Method | Path | Result |
 | --- | --- | --- |
@@ -82,11 +91,11 @@ Run the backend database setup before first use. Send an existing admin's bearer
 
 Orders move from placed to preparing to ready to delivered. Cancellation is allowed while placed or preparing. Invalid values return 400, missing orders return 404 and disallowed transitions return 409.
 
-The order count includes cancellations. Revenue measures delivered order value in cents using demo cards. No funds are collected. The top five foods use delivered quantities. Charts group delivered orders by placement date in Africa/Johannesburg, including the current day and week. Each point contains start and totalCents. Empty periods show zero. The daily chart spans seven days and the weekly chart spans eight weeks beginning on Mondays.
+The order count includes cancellations. Revenue measures delivered order value in cents. The top five foods use delivered quantities. Charts group delivered orders by placement date in Africa/Johannesburg, including the current day and week. Each point contains start and totalCents. Empty periods show zero. The daily chart spans seven days and the weekly chart spans eight weeks beginning on Mondays.
 
 ## Food photos and the Loaf & Purr menu
 
-Run the backend and start Expo with npm start from frontend after npm ci. The Android Studio emulator reaches the computer via 10.0.2.2. The API uses port 3000. Set EXPO_PUBLIC_API_URL to an accessible API origin for other devices.
+Run the backend and start Expo with npm start from frontend after npm ci. The Android Studio emulator reaches the computer via 10.0.2.2. The API uses port 3000. For a phone, join the same Wi-Fi as the computer and scan the Expo LAN QR code. The app uses the Expo host automatically. If the computer has several adapters, set EXPO_PUBLIC_API_URL in frontend/.env.local to the reachable API origin and restart Expo. Open the API's /menu on the phone first to check connectivity. Set WEB_ORIGIN on the server for a deployed web client.
 
 Place public photos in backend/public/food and save only the filename in menu_items.image. Use letters, numbers, underscores or hyphens and a JPG, JPEG, PNG or WebP extension. Change the filename when replacing an image to avoid cached copies. Run node --env-file=.env --import tsx --test tests/images.test.cjs from backend to test this route.
 
